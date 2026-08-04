@@ -1,0 +1,384 @@
+# Portfolio Modernization Plan
+
+Target end state: **Next 16 · React 19 · TypeScript · Tailwind v4 · zero MUI**, statically rendered, with CSS-driven responsiveness and a class-based dark mode.
+
+## Ordering rationale
+
+Two ordering decisions drive everything else:
+
+1. **Dark mode is rewritten before Tailwind, not with it.** Roughly half the `styled()` code in this repo exists only to thread `textColor` / `lighttext` / `darktext` down the tree. Once the theme is a `dark` class on `<html>`, that plumbing has nothing to do, and each component migration in Phase 2 becomes a deletion instead of a translation.
+
+2. **The Next/React upgrade lands after MUI is gone, not before.** MUI v5 + emotion have real friction with React 19. Upgrading first means debugging a library we are about to delete. Once Phase 2 removes MUI, the React 19 jump is close to free.
+
+TypeScript follows the same logic: Phase 0 sets up the *infrastructure* (`tsconfig.json` with `allowJs`), and files convert to `.tsx` as they're rewritten in Phase 2. Converting first and rewriting second is double work.
+
+## Working setup
+
+The site deploys from `master`. Do this work on a long-lived `modernize` branch with one merge per phase, using Netlify deploy previews to check each phase before it reaches production.
+
+**Definition of done for every phase:**
+
+```bash
+npm run lint && npx tsc --noEmit && npm run build
+```
+
+plus a manual pass in both themes at 375px / 768px / 1440px.
+
+---
+
+## Baseline (measured at start of Phase 0, Next 14.2.5)
+
+| Route | Page JS | First Load JS | Render |
+| --- | --- | --- | --- |
+| `/` | 51.7 kB | **232 kB** | `ƒ` dynamic |
+| `/contact` | 39.3 kB | **207 kB** | `ƒ` dynamic |
+| shared chunks | — | 87.3 kB | — |
+
+Both routes are dynamic purely because of the `headers()` call — Phase 3.3 should flip both to `○` static. Phase 2 should move the First Load numbers substantially, since MUI + emotion + react-pdf dominate that 232 kB. Re-measure at the end of Phases 2, 3, and 4.
+
+## Phase 0 — Tooling and dead code
+
+No behavior changes. Establishes the baseline so every later diff is readable.
+
+### 0.1 Lint and format
+
+`npm run lint` is scripted in [package.json:9](../package.json#L9) but ESLint isn't installed and no config exists, so it currently cannot run.
+
+```bash
+npm i -D eslint@^9 eslint-config-next@^16 prettier@^3 eslint-config-prettier
+```
+
+Create `eslint.config.mjs` (flat config) and `.prettierrc`. Formatting has drifted — `Navbar` / `Landing` / `layout` use single quotes and no semicolons, `Footer` / `Tools` / `page` use double quotes and semicolons. Settle it in `.prettierrc` and reformat the tree in **one commit, separate from everything else.**
+
+### 0.2 TypeScript infrastructure
+
+```bash
+npm i -D typescript @types/react @types/react-dom @types/node
+```
+
+Replace [jsconfig.json](../jsconfig.json) with a `tsconfig.json` carrying the same `@/*` path alias, plus `"allowJs": true` and `"strict": true`. Nothing converts yet.
+
+> TypeScript 7 (the native compiler) is current. If it fights `eslint-config-next`, pin `typescript@^5.9` — the plan is unaffected either way.
+
+### 0.3 Prune dependencies
+
+| Package | Why |
+| --- | --- |
+| `react-router-dom` | Never imported. A router dependency in a Next app is a confusing signal in a repo people read. |
+| `react-device-detect` | Only a commented-out import at [layout.jsx:7](../src/app/layout.jsx#L7). |
+
+### 0.4 Delete dead code
+
+- [usewindowsize.js](../src/utils/helpers/usewindowsize.js) — unused, and reads `window` inside the initial `useState`, which is a hydration mismatch. Phase 3 replaces it.
+- [Tools.jsx:96-114](../src/app/subpages/Tools.jsx#L96-L114) — `index % 2 === 0 ? (…) : (…)` where both branches are byte-identical. Keep one.
+- [ResumeModal.jsx:53-57](../src/app/components/ResumeModal.jsx#L53-L57) — `Loading` has no `return`, so it renders nothing.
+- [ProjectModal.jsx:74-83](../src/app/components/ProjectModal.jsx#L74-L83) — commented-out animation logic.
+- Unused imports: `useTheme` in [AppContainer.jsx:11](../src/app/AppContainer.jsx#L11), `createTheme` in [layout.jsx:3](../src/app/layout.jsx#L3), six MUI imports in [page.jsx:3](../src/app/page.jsx#L3), and others ESLint will surface.
+- Missing `key` props at [Projects.jsx:204](../src/app/subpages/Projects.jsx#L204) and [ProjectModal.jsx:118](../src/app/components/ProjectModal.jsx#L118).
+- Collapse [Tools.jsx:159-189](../src/app/subpages/Tools.jsx#L159-L189) — the same eight-line animate-out/swap/animate-in sequence written four times — into one helper. Note it currently drives the *tools* scope with `langaugesAnim`, the languages animator (typo included).
+
+**Exit criteria:** lint and build clean, zero console warnings in dev.
+
+---
+
+## Phase 1 — Design tokens and theme
+
+### 1.1 Tailwind v4
+
+```bash
+npm i tailwindcss@^4 @tailwindcss/postcss
+npm un autoprefixer   # v4 handles prefixing internally
+```
+
+`postcss.config.js` becomes:
+
+```js
+module.exports = { plugins: { "@tailwindcss/postcss": {} } };
+```
+
+Delete `tailwind.config.js` entirely — v4 is CSS-first, and `preflight: false` (the MUI truce) goes away with it. Content detection is automatic.
+
+### 1.2 Fonts
+
+Keep `next/font` — it self-hosts and eliminates the render-blocking Google Fonts `<link>` tags currently duplicated at [contact/page.jsx:99-108](../src/app/contact/page.jsx#L99-L108). Move the four font definitions out of `theme.js` into `src/lib/fonts.ts`, adding a `variable` to each:
+
+```ts
+export const londrina = Londrina_Solid({
+  weight: ["300", "400"], subsets: ["latin"], display: "swap",
+  variable: "--font-display",
+});
+// jaldi → --font-body · Eagle_Lake → --font-magic-sub
+// localFont("../../public/fonts/Belwe-Std-Bold.otf") → --font-magic
+```
+
+Apply the variable classes on `<html>` in the root layout.
+
+### 1.3 Token layer
+
+All values below come straight from [theme.js](../src/theme.js) — this is a rename, not a redesign. In `globals.css`:
+
+```css
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-brand:  #3B7A9E;   /* palette.primary.main   */
+  --color-deep:   #152C38;   /* primary.dark  / text.dark  */
+  --color-mid:    #375668;   /* primary.middle */
+  --color-pale:   #D9D9D9;   /* primary.light / text.light */
+  --color-sage:   #C4C8BC;   /* accent.medium   */
+  --color-teal:   #3A9E82;   /* accent.analogous */
+  --color-mint:   #a6c9bf;   /* accent.midLight  */
+  --color-cream:  #E6F0E5;   /* accent.light     */
+  --color-clay:   #9E743A;   /* accent.complement */
+
+  --font-display:    var(--font-display);
+  --font-body:       var(--font-body);
+  --font-magic:      var(--font-magic);
+  --font-magic-sub:  var(--font-magic-sub);
+}
+
+/* Semantic tokens that flip with the theme. `@theme inline` keeps the
+   var reference live so it resolves per-element instead of being frozen. */
+@layer base {
+  :root      { --fg: var(--color-deep); --grad-a: var(--color-mint); --grad-b: var(--color-sage); }
+  .dark      { --fg: var(--color-pale); --grad-a: var(--color-deep); --grad-b: var(--color-mid);  }
+  body {
+    color: var(--fg);
+    background: linear-gradient(to bottom, var(--grad-a) 2%, var(--grad-b) 50%, var(--grad-a) 100%);
+  }
+}
+
+@theme inline { --color-fg: var(--fg); }
+```
+
+This kills the duplicated gradient currently maintained in both [theme.js:67-80](../src/theme.js#L67-L80) and [globals.css:22](../src/app/globals.css#L22).
+
+MUI's breakpoints (600/900/1200/1536) differ from Tailwind's defaults (640/768/1024/1280). **Adopt Tailwind's defaults** rather than porting MUI's — the layouts get re-cut in Phase 3 anyway, and matching Tailwind means no custom breakpoint block to maintain.
+
+### 1.4 Rewrite the theme context
+
+[DarkModeContext.js](../src/utils/helpers/DarkModeContext.js) currently holds three `useState`s that must be manually kept in sync, and `handleDarkMode` reads the **stale** `isDarkMode` when it mutates `document.body.style` — so the DOM and React state can disagree. Replace with `src/lib/theme-context.tsx`:
+
+- One `theme: "light" | "dark"` value; everything else derives from it.
+- Effect toggles `.dark` on `documentElement` and writes `localStorage`.
+- Initial value: `localStorage` → `prefers-color-scheme` → `dark`.
+- Expose `{ theme, setTheme, toggleTheme }`. Nothing else. No colors cross the context.
+
+Add a small blocking script in `<head>` to set the class before paint, or the page flashes light on every load:
+
+```tsx
+<script dangerouslySetInnerHTML={{ __html:
+  `try{var t=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+   document.documentElement.classList.toggle('dark',t==='dark')}catch(e){}` }} />
+```
+
+**Exit criteria:** toggle flips the class and persists across reload; no flash on hard refresh; MUI still renders (both systems coexist through Phase 2).
+
+---
+
+## Phase 2 — Migrate off MUI
+
+Leaf-first, so no component is rewritten twice. Convert each file to `.tsx` as you touch it. **One commit per component**, each independently revertable.
+
+### 2.0 Replacements to establish first
+
+**Icons** — `npm i lucide-react`, then: `WbSunny→Sun`, `DarkModeOutlined→Moon`, `Menu→Menu`, `Close→X`, `OpenInNew→ExternalLink`, `Download→Download`, `AccountCircle→CircleUserRound`. Lucide has deprecated its brand marks, so paste GitHub and LinkedIn in as inline SVGs from Simple Icons — two small components, no dependency.
+
+**A shared `<Modal>`** — build this before 2.5. A native `<dialog>` gives Escape handling, backdrop, focus trap, and inert background for free; all of that is currently either hand-rolled or missing. Both modals then hold only their content.
+
+**Animation strategy — Motion owns everything stateful.** Tailwind replaces emotion as the *styling* engine, but emotion is also doing animation work in two places, and those go to Motion rather than to CSS keyframes:
+
+| Today | After |
+| --- | --- |
+| emotion `keyframes` → `fan()` ([Projects.jsx:83](../src/app/subpages/Projects.jsx#L83)) | Motion `variants` + `staggerChildren` (Phase 3.5) |
+| MUI `Collapse` ([Navbar.jsx:165](../src/app/components/Navbar.jsx#L165)) | Motion `AnimatePresence` + height variants |
+| MUI `Modal` backdrop fade | Motion `AnimatePresence` on the shared `<Modal>` |
+
+Motion is already a dependency and already drives the logo spin, the tools-list toggle, and `RotatingCard`, so this consolidates rather than adds. The dividing line: **Tailwind for static styling and simple hover/focus transitions; Motion for anything with enter/exit, orchestration, or gesture state.** Reaching for `@keyframes` in CSS should be the exception.
+
+### 2.1 Migration order
+
+| # | File | Notes |
+| --- | --- | --- |
+| 1 | `CardBackSide` | Mostly Tailwind already; only `Typography` + `styled` wrappers to drop. |
+| 2 | `MCard` | `Card`/`CardHeader`/`CardMedia`/`CardContent`/`CardActions` → semantic divs. Replace `useMediaQuery(down('xl'))` with `xl:` classes. Convert the JSDoc block at [MCard.jsx:102-117](../src/app/components/MCard.jsx#L102-L117) into a real props interface. |
+| 3 | `RotatingCard` | No MUI. But delete the `ResizeObserver` at [Landing.jsx:107-128](../src/app/subpages/Landing.jsx#L107-L128) and the two width/height states it feeds — a shared `relative` wrapper with `absolute inset-0` on both faces does this in CSS. |
+| 4 | `Footer` | Small. Removes a `styled()` defined inside the render body. |
+| 5 | `ResumeModal` | See 2.2 — this one shrinks a lot. |
+| 6 | `ProjectModal` | Onto the shared `<Modal>`. Fix the deprecated `layout="fill" objectFit="cover"` at [ProjectModal.jsx:106-107](../src/app/components/ProjectModal.jsx#L106-L107) → `fill className="object-cover"`. |
+| 7 | `Navbar` | Largest: six `styled()` wrappers plus `AppBar`/`Toolbar`/`Collapse`. `Collapse` → Motion `AnimatePresence` with `height: 0 → auto`. Move the `:before` rules in [styles.css](../src/app/components/styles.css) to `dark:` utilities and delete the file. |
+| 8 | `Landing` · `Tools` · `Projects` | Structure changes land in Phase 3; here, only swap styling. |
+| 9 | `contact/page` | Five `styled()` in the render body plus the whole `FormBox` selector-override block — that's ~60 lines that become a handful of `input` classes. |
+| 10 | Teardown | Delete [theme.js](../src/theme.js) and [AppContainer.jsx](../src/app/AppContainer.jsx) (providers move into the root layout). |
+
+### 2.2 ResumeModal, specifically
+
+Drop `react-pdf` and the pdf.js worker pulled from unpkg at runtime ([ResumeModal.jsx:10](../src/app/components/ResumeModal.jsx#L10) — an external CDN dependency on every resume view, and a classic version-skew break). Serve `/assets/docs/ZAllenResume.pdf` in an `<iframe>` on desktop, direct link on mobile — which is already the mobile path at [Navbar.jsx:196-202](../src/app/components/Navbar.jsx#L196-L202).
+
+This cascades further than it looks. The PDF is currently a webpack `asset/resource` import, so removing it empties [next.config.mjs](../next.config.mjs) — the `canvas`/`sharp` externals exist only for react-pdf. **A custom webpack config is the main thing that blocks Turbopack, which Next 16 uses by default.** Deleting it is what makes Phase 4 straightforward.
+
+### 2.3 Teardown
+
+```bash
+npm un @mui/material @mui/icons-material @mui/material-nextjs \
+       @emotion/react @emotion/styled @emotion/cache react-pdf
+```
+
+**Exit criteria:** `grep -r "@mui\|@emotion" src/` returns nothing. Bundle size measured before and after (expect a large drop — MUI + emotion + react-pdf is the bulk of the JS).
+
+---
+
+## Phase 3 — Responsive architecture
+
+### 3.1 The rule
+
+**CSS decides layout; JS decides behavior.** `isMobile` is currently used to branch entire JSX trees, which is why [Landing.jsx:155-208](../src/app/subpages/Landing.jsx#L155-L208) contains the "Building smart, performant, & accessible" block twice, verbatim. Collapse each pair into one tree with `md:` classes.
+
+This isn't only a DRY win — it's what makes a client-derived `isMobile` safe. A `matchMedia` hook cannot know the viewport during SSR, so anything branching on it flashes or mismatches on hydration. CSS has no such problem.
+
+After the collapse, the genuine JS consumers are few: the resume open-vs-modal choice in `Navbar`, and Swiper's `slidesPerView` in [Tools.jsx:209,241](../src/app/subpages/Tools.jsx#L209) (which Swiper's own `breakpoints` option can handle instead, possibly reducing it to zero).
+
+### 3.2 The hook and provider
+
+`src/lib/viewport-context.tsx` — one `matchMedia` listener at the provider, read through `useSyncExternalStore`:
+
+```ts
+const isMobile = useSyncExternalStore(
+  subscribe,                                       // mql.addEventListener("change", cb)
+  () => !window.matchMedia("(min-width: 768px)").matches,
+  () => false,                                     // server snapshot
+);
+```
+
+Consumers call `useIsMobile()`. Resizing now updates live with no refresh. Keep the `768px` literal in one place, matching Tailwind's `md`.
+
+### 3.3 Restore static rendering
+
+Delete the `headers()` call at [layout.jsx:16-18](../src/app/layout.jsx#L16-L18). It opts the **entire site** out of static generation for a user-agent sniff that Phase 3.2 has now replaced. Also remove the stray `<link rel="stylesheet" href="./globals.css">` at [layout.jsx:24](../src/app/layout.jsx#L24) — the file is already imported, and that relative path 404s on `/contact`.
+
+Restructure to `<html><body>{providers}{children}</body></html>`. Currently the providers sit *between* `<html>` and `<body>`, which works only because none of them render a DOM node.
+
+Verify with `npm run build` — routes should report as static (`○`), not dynamic (`ƒ`).
+
+### 3.4 Delete MarginContext
+
+[Margin.jsx](../src/app/components/Margin.jsx) owns a 12-column grid that each *page* reaches up through context to reconfigure on mount ([page.jsx:12-14](../src/app/page.jsx#L12-L14), [contact/page.jsx:83-86](../src/app/contact/page.jsx#L83-L86)) — inverted data flow. The contact page then needs an `isLoading` flag purely to hide the resulting layout shift.
+
+Replace with a container class the page owns:
+
+- Home: `<main className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">`
+- Contact: same with `max-w-4xl` (matching today's narrower `edges: 2, center: 8`)
+
+Then delete `MarginContext.js`, `Margin.jsx`, and the `isLoading` gate at [contact/page.jsx:111](../src/app/contact/page.jsx#L111).
+
+### 3.5 Rebuild the card fan
+
+[Projects.jsx:163-164](../src/app/subpages/Projects.jsx#L163-L164) hardcodes `pageWidth = 1920` / `pageHeight = 1080` — presumably why `useWindowSize` was written and then abandoned. Worse, `fan()` at [Projects.jsx:78-94](../src/app/subpages/Projects.jsx#L78-L94) returns `undefined` when `triggerAnim` is false, emitting literal `animation: undefined 0.5s forwards` into the stylesheet.
+
+Rebuild in Motion: a `motion.ul` container with `whileInView` plus `variants` and `staggerChildren`, and one `motion.li` variant per card carrying its own `rotate` / `x` / `y` in viewport-relative units. The five near-identical `nth-child` blocks at [Projects.jsx:120-139](../src/app/subpages/Projects.jsx#L120-L139) collapse into a five-entry array of transforms.
+
+This also drops `react-intersection-observer` — Motion's `whileInView` covers the one thing it was imported for at [Projects.jsx:151](../src/app/subpages/Projects.jsx#L151) — and removes the `triggerAnim` state entirely, since `whileInView` with `viewport={{ once: true }}` expresses "animate on first scroll-in" directly.
+
+**Exit criteria:** dragging the browser from 1440 → 375 reflows correctly with no refresh; build reports static routes.
+
+---
+
+## Phase 4 — Framework upgrade
+
+Cheap now, because MUI and the custom webpack config are both gone.
+
+```bash
+npx @next/codemod@latest upgrade latest    # next@16, react@19, react-dom@19
+npm i motion@^12 swiper@^14
+npm i -D eslint-config-next@^16
+```
+
+Watch for:
+
+- `next/image` — any remaining `layout` / `objectFit` props (Phase 2.6 covers the known one).
+- Swiper 13→14 — CSS import paths and module changes; check the two `StyledSwiper` usages.
+- React 19 — `ref` is now a regular prop; `forwardRef` wrappers can be unwound.
+- Turbopack should now be the default with no config; confirm `next build` doesn't fall back.
+
+**Exit criteria:** clean build on Turbopack, no peer warnings, deploy preview matches Phase 3 visually.
+
+---
+
+## Phase 5 — Polish
+
+### 5.1 Metadata
+
+Currently just title and description. A portfolio is a link people paste into Slack and LinkedIn; it should preview well.
+
+- `metadataBase`, `openGraph`, `twitter` in the root layout
+- `app/opengraph-image.tsx` using `next/og`
+- separate `viewport` export (required since Next 14)
+- `app/icon.png`, `app/apple-icon.png`
+- `app/sitemap.ts`, `app/robots.ts`
+- per-route metadata on `/contact`
+
+### 5.2 Contact form
+
+Move to a server action with `useActionState`:
+
+- Zod schema shared by client and server
+- Inline field errors, replacing the SweetAlert popups — drop `sweetalert2`
+- `useFormStatus` pending state on submit
+- Honeypot field (there is currently no spam protection)
+- Send from the server, so the keys stop being `NEXT_PUBLIC_*` — which also deletes [create-env.js](../create-env.js) and simplifies [netlify.toml](../netlify.toml)
+
+Also note `validateFields` is imported at [contact/page.jsx:6](../src/app/contact/page.jsx#L6) and never called — the validation actually runs inside `sendEmail`.
+
+### 5.3 Accessibility
+
+The landing page advertises "accessible sites worth sharing," so this should be clean.
+
+- Missing `alt` on the mobile logo ([Navbar.jsx:259](../src/app/components/Navbar.jsx#L259)); `alt=""` on tool icons where the name is right there ([Tools.jsx:79](../src/app/subpages/Tools.jsx#L79))
+- Three inputs share `id="outlined-required"` ([contact/page.jsx:151,165,179](../src/app/contact/page.jsx#L151)) — invalid HTML, and it breaks label association
+- `aria-label="menu"` on the dark-mode toggles ([Navbar.jsx:244,319,336](../src/app/components/Navbar.jsx#L244)) — should describe the actual action
+- `prefers-reduced-motion` for the infinite Swiper autoplay and the perpetual `RotatingCard` flip. Two `disableOnInteraction: false` comments in `Tools` already flag this. Motion's `useReducedMotion()` hook covers the Motion-driven cases in one line each; Swiper's autoplay needs an explicit `enabled` check.
+- Mobile menu needs `aria-expanded` / `aria-controls`; focus trapping comes free from `<dialog>`
+- Skip-to-content link
+
+---
+
+## Phase 6 — Tests and CI
+
+Currently zero of both — worth fixing on a repo that is itself a work sample.
+
+**Playwright** (`npm i -D @playwright/test @axe-core/playwright`), smoke coverage:
+
+1. Home renders; all five project cards present
+2. Theme toggle flips and survives reload
+3. Project modal opens, closes on Escape and backdrop click
+4. Contact validation shows inline errors; happy path mocked
+5. Mobile menu opens, navigates, closes
+6. `axe` clean on `/` and `/contact`, both themes
+
+**GitHub Actions** on PR: `lint` → `tsc --noEmit` → `build` → `playwright` → Lighthouse CI with a budget (perf ≥ 95, a11y = 100 — realistic once the site is static again).
+
+---
+
+## Sequencing summary
+
+| Phase | Scope | Risk |
+| --- | --- | --- |
+| 0 — Tooling | lint, format, TS setup, prune, dead code | none |
+| 1 — Tokens & theme | Tailwind v4, fonts, theme context | low |
+| 2 — De-MUI | 10 components, `.tsx` conversion | **high** — the bulk of the work |
+| 3 — Responsive | CSS-first layout, viewport ctx, static rendering | medium |
+| 4 — Framework | Next 16 / React 19 / deps | low, post-Phase-2 |
+| 5 — Polish | metadata, form, a11y | low |
+| 6 — Quality | Playwright, CI | none |
+
+Phase 2 is the one to pace. Everything before it is preparation that makes it mechanical; everything after it is comparatively cheap.
+
+## Deferred
+
+Deliberately out of scope, worth revisiting later:
+
+- **CMS for `projectsConfig.js`** — a hardcoded array is fine at five projects.
+- **View Transitions API** for route changes — nice, but stabilize first.
+- **`next/dynamic` for Swiper** — measure after Phase 2; MUI removal may make it unnecessary.
