@@ -1,9 +1,9 @@
 "use client";
 
-import { useContext, useState, useEffect, useRef, useLayoutEffect } from "react";
+import { useContext, useState, useRef, useLayoutEffect } from "react";
 import { MarginContext } from "@/utils/helpers/MarginContext";
 import { DarkModeContext } from "@/utils/helpers/DarkModeContext";
-import { sendEmail, validateFields } from "@/utils/helpers/contact";
+import { sendEmail } from "@/utils/helpers/contact";
 import { motion } from "motion/react";
 import { Typography, Button, Box, TextField, IconButton, styled, useTheme } from "@mui/material";
 import { GitHub, LinkedIn } from "@mui/icons-material";
@@ -117,7 +117,7 @@ const Contact = () => {
               <div className="md:col-span-6 col-span-12">
                 <div className="mt-4">
                   <ContactText>Interested in working together?</ContactText>
-                  <ContactText>Send me a message and let's connect!</ContactText>
+                  <ContactText>Send me a message and let&apos;s connect!</ContactText>
                 </div>
                 <div className="md:flex hidden" style={{ padding: "5%" }}></div>
                 <div className="mt-4">

@@ -1,10 +1,9 @@
 "use client";
 import React, { useEffect, useContext, useState } from "react";
-import Link from "next/link";
-import { useTheme, Grid, styled, Typography, useMediaQuery, Box, Divider, keyframes } from "@mui/material";
+import { styled, Typography, keyframes } from "@mui/material";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { motion } from "motion/react";
-import { Navigation, EffectCards, Pagination, Scrollbar, A11y } from "swiper/modules";
+import { Navigation, EffectCards, Pagination, A11y } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
@@ -16,7 +15,6 @@ import { useInView } from "react-intersection-observer";
 import ProjectModal from "../components/ProjectModal";
 import { projects } from "@/utils/helpers/projectsConfig";
 
-import linkedin from "../../../public/assets/img/linkedin.webp";
 import github from "../../../public/assets/img/github.png";
 
 const ProjectsContainer = styled("div")(({ theme }) => ({
@@ -145,13 +143,11 @@ const Projects = () => {
   const isMobile = useMobile();
   const darkMode = useContext(DarkModeContext);
 
-  const myCardBg = `linear-gradient(to bottom, #485A9A, #3A4634);`;
   const footerIcons = [github];
   const [triggerAnim, setTriggerAnim] = useState(false);
   const [currentCard, setCurrentCard] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const { ref, inView } = useInView({});
-  const isTablet = useMediaQuery("(min-width:768px)");
 
   useEffect(() => {
     // ** Just do initial animation on scroll-in for now
@@ -203,7 +199,7 @@ const Projects = () => {
               modules={[EffectCards, Navigation, Pagination, A11y]}
             >
               {projectCards.map((card) => (
-                <SwiperSlide>{card}</SwiperSlide>
+                <SwiperSlide key={card.key}>{card}</SwiperSlide>
               ))}
             </StyledSwiper>
           </div>

@@ -93,25 +93,12 @@ const Tools = () => {
       <div className="grid grid-cols-8 w-full md:w-[66%]">
         {imgArray?.[key].map((img, index) => (
           <div className="grid grid-cols-subgrid col-span-4 my-1" key={index}>
-            {index % 2 === 0 ? (
-              <>
-                <div className="flex items-center">
-                  <Image width={50} src={img?.url} alt={img?.name} />
-                </div>
-                <div className="lg:ml-0 ml-4">
-                  <SlideText>{img?.name}</SlideText>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="flex items-center">
-                  <Image width={50} src={img?.url} alt={img?.name} />
-                </div>
-                <div className="lg:ml-0 ml-4">
-                  <SlideText>{img?.name}</SlideText>
-                </div>
-              </>
-            )}
+            <div className="flex items-center">
+              <Image width={50} src={img?.url} alt={img?.name} />
+            </div>
+            <div className="lg:ml-0 ml-4">
+              <SlideText>{img?.name}</SlideText>
+            </div>
           </div>
         ))}
       </div>
@@ -151,41 +138,23 @@ const Tools = () => {
     maskImage: `linear-gradient(90deg, transparent 1%, black 5%, black 95%, transparent 99%)`,
   }));
 
-  const [languagesScope, langaugesAnim] = useAnimate();
+  const [languagesScope, languagesAnim] = useAnimate();
   const [toolsScope, toolsAnim] = useAnimate();
   const [showSliderL, setShowSliderL] = useState(true);
   const [showSliderT, setShowSliderT] = useState(true);
 
+  // Scale out, swap slider <-> list, scale back in.
+  const toggleView = (scope, animate, setShow) => {
+    animate(scope.current, { scale: 0 }, { duration: 0.2 });
+    setTimeout(() => {
+      setShow((shown) => !shown);
+      animate(scope.current, { scale: 1 }, { duration: 0.2 });
+    }, 200);
+  };
+
   const handleToolsList = (e) => {
-    if (e.target.id === "lang") {
-      if (showSliderL) {
-        langaugesAnim(languagesScope.current, { scale: 0 }, { duration: 0.2 });
-        setTimeout(() => {
-          setShowSliderL(false);
-          langaugesAnim(languagesScope.current, { scale: 1 }, { duration: 0.2 });
-        }, 200);
-      } else {
-        langaugesAnim(languagesScope.current, { scale: 0 }, { duration: 0.2 });
-        setTimeout(() => {
-          setShowSliderL(true);
-          langaugesAnim(languagesScope.current, { scale: 1 }, { duration: 0.2 });
-        }, 200);
-      }
-    } else if (e.target.id === "tool") {
-      if (showSliderT) {
-        langaugesAnim(toolsScope.current, { scale: 0 }, { duration: 0.2 });
-        setTimeout(() => {
-          setShowSliderT(false);
-          langaugesAnim(toolsScope.current, { scale: 1 }, { duration: 0.2 });
-        }, 200);
-      } else {
-        langaugesAnim(toolsScope.current, { scale: 0 }, { duration: 0.2 });
-        setTimeout(() => {
-          setShowSliderT(true);
-          langaugesAnim(toolsScope.current, { scale: 1 }, { duration: 0.2 });
-        }, 200);
-      }
-    }
+    if (e.target.id === "lang") toggleView(languagesScope, languagesAnim, setShowSliderL);
+    else if (e.target.id === "tool") toggleView(toolsScope, toolsAnim, setShowSliderT);
   };
 
   return (

@@ -1,10 +1,9 @@
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v13-appRouter";
 import AppContainer from "./AppContainer";
-import { createTheme, ThemeProvider } from "@mui/material";
+import { ThemeProvider } from "@mui/material";
 import theme from "@/theme";
 import "./globals.css";
 import { headers } from "next/headers";
-// import { isMobile } from "react-device-detect";
 
 export const metadata = {
   title: "Zach Allen - Frontend Dev",
@@ -21,8 +20,7 @@ export default function RootLayout({ children }) {
       <AppRouterCacheProvider>
         <ThemeProvider theme={theme}>
           <body>
-            <link rel="stylesheet" href="./globals.css" />
-            <AppContainer children={children} isMobile={isServerMobile} />
+            <AppContainer isMobile={isServerMobile}>{children}</AppContainer>
           </body>
         </ThemeProvider>
       </AppRouterCacheProvider>

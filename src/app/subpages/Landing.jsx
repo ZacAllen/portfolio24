@@ -2,7 +2,7 @@
 import React, { useContext, useEffect, useState } from "react";
 import linkedin from "../../../public/assets/img/linkedin.webp";
 import github from "../../../public/assets/img/github.png";
-import { useTheme, Grid, styled, Typography, useMediaQuery, Box, Divider } from "@mui/material";
+import { useTheme, Grid, styled, Typography, Box, Divider } from "@mui/material";
 import { DarkModeContext } from "@/utils/helpers/DarkModeContext";
 import { useMobile } from "@/utils/helpers/MobileContext";
 import MCard from "../components/MCard";

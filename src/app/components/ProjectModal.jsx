@@ -62,7 +62,7 @@ const ProjectLink = styled(Link)(({ theme }) => ({
 }));
 
 const ProjectModal = ({ open, setOpen, projectName }) => {
-  const [scope, animate] = useAnimate();
+  const [scope] = useAnimate();
   const [isLoading, setLoading] = useState(true);
   const [project, setProject] = useState({});
   const { background } = useContext(DarkModeContext);
@@ -71,15 +71,9 @@ const ProjectModal = ({ open, setOpen, projectName }) => {
     setProject(projects.find((proj) => proj.name === projectName));
   }, [projectName]);
 
-  useEffect(() => {
-    // animate(scope.current, { translateY: "100vh" }, { ease: "linear", duration: 0.2 });
-  }, [open]);
-
   const closeModal = () => {
     setLoading(true);
-    // animate(scope.current, { translateY: "0vh" }, { ease: "linear", duration: 0.2 }).then(() => {
     setOpen(false);
-    // });
   };
 
   if (!!project?.name === false) return null;
@@ -100,7 +94,6 @@ const ProjectModal = ({ open, setOpen, projectName }) => {
                 </div>
                 <div className="my-6 md:grid md:grid-cols-4 gap-8 w-full">
                   <div className="flex items-center justify-center md:col-span-2 relative md:max-w-full md:w-full h-[10rem] md:h-[20rem] my-4 md:my-0">
-                    {/* //TODO replace with Skeleton  */}
                     {isLoading && <Skeleton variant="rectangular" width={"100%"} height={"100%"} />}
                     <StyledImage
                       src={project?.fullImage}
@@ -115,7 +108,7 @@ const ProjectModal = ({ open, setOpen, projectName }) => {
                     <div className="w-full flex items-center gap-4 flex-wrap">
                       {project?.fullTypeline &&
                         project?.fullTypeline.split(",").map((type) => {
-                          return <Type>{type}</Type>;
+                          return <Type key={type}>{type}</Type>;
                         })}
                     </div>
                     <div className="my-4">

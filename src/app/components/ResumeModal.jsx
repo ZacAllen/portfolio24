@@ -50,11 +50,8 @@ const ResumeModal = ({ open, setOpen, resume }) => {
     });
   };
 
-  const Loading = () => {
-    <>
-      <CircularProgress />
-    </>;
-  };
+  // Was missing its `return`, so react-pdf rendered nothing while loading.
+  const Loading = () => <CircularProgress />;
 
   return (
     <>
