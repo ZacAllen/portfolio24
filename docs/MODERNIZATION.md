@@ -79,6 +79,24 @@ Replace [jsconfig.json](../jsconfig.json) with a `tsconfig.json` carrying the sa
 
 **Exit criteria:** lint and build clean, zero console warnings in dev.
 
+### Phase 0 outcome — ✅ complete
+
+Lint went from **27 errors to 0**. The 26 remaining warnings are the deferred rules, each tagged in `eslint.config.mjs` with the phase that removes it. Build passes; both routes verified at HTTP 200 against `npm start`. Bundle unchanged, as expected — everything removed was already tree-shaken.
+
+Deviations from the plan as written:
+
+- **`typescript@^5.9`, not `^7`.** Phase 0 is meant to be zero-risk; debugging the native compiler port against Next 14 isn't. Revisit in Phase 4.
+- **`@types/react` pinned to `^18`.** npm resolved it to v19 against a React 18 runtime. Harmless while no `.tsx` files exist, but it would produce confusing errors the moment Phase 2 starts converting components.
+- **`lint` script is `eslint .`, not `next lint`.** Next 14 predates flat-config support, and `next lint` is removed in Next 16 — this form works now and survives Phase 4.
+- **Added `.gitattributes`** (`* text=auto eol=lf`). Not in the original plan, but without it the Windows CRLF working copy would have made the Prettier commit churn every line of every file.
+- **Deferred-rule baseline in `eslint.config.mjs`.** `static-components` (19x) and `set-state-in-effect` (3x) are set to `warn` rather than left failing, so `npm run lint` stays exit-0 and new errors stay visible. Both are Phase 2/3 deletions.
+- **Pulled forward from Phase 3.3:** the redundant `<link rel="stylesheet">` in `layout.jsx`, since ESLint flagged it (`@next/next/no-css-tags`) and removing it is risk-free.
+- **One intentional behavior change:** `ResumeModal`'s `Loading` component was missing its `return`, so no spinner ever rendered. Now it does. Everything else in Phase 0 is behavior-preserving.
+
+Also worth knowing: `npx tsc --noEmit` currently passes **trivially** — `include` only matches `.ts`/`.tsx` and none exist yet. It becomes real validation as Phase 2 converts files. Don't read the green check as coverage.
+
+One useful confirmation: `eslint-config-next@16` ships React-Compiler-aware rules, and `react-hooks/static-components` independently flagged all 19 `styled()`-in-render sites — the same finding as the manual audit, arrived at separately.
+
 ---
 
 ## Phase 1 — Design tokens and theme
