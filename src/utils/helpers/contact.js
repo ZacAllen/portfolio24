@@ -48,7 +48,7 @@ export const sendEmail = (e, form) => {
         },
         (error) => {
           console.error("Failed to send email, ", error);
-        }
+        },
       );
   }
 };

@@ -49,14 +49,16 @@ const Title = styled(Typography, { shouldForwardProp: (prop) => prop !== "darkMo
   },
 }));
 
-const CurrentProjectTitle = styled(Typography, { shouldForwardProp: (prop) => prop !== "darkMode" })(({ theme, darkMode }) => ({
-  color: darkMode?.textColor,
-  WebkitTextStroke: "1px navy",
-  fontFamily: theme.typography.mainFont,
-  position: "absolute",
-  top: "22rem",
-  fontSize: "2.5rem",
-}));
+const CurrentProjectTitle = styled(Typography, { shouldForwardProp: (prop) => prop !== "darkMode" })(
+  ({ theme, darkMode }) => ({
+    color: darkMode?.textColor,
+    WebkitTextStroke: "1px navy",
+    fontFamily: theme.typography.mainFont,
+    position: "absolute",
+    top: "22rem",
+    fontSize: "2.5rem",
+  }),
+);
 
 const StyledSwiper = styled(Swiper)(({ theme }) => ({
   maxWidth: "380px",

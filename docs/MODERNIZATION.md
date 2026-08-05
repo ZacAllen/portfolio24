@@ -10,7 +10,7 @@ Two ordering decisions drive everything else:
 
 2. **The Next/React upgrade lands after MUI is gone, not before.** MUI v5 + emotion have real friction with React 19. Upgrading first means debugging a library we are about to delete. Once Phase 2 removes MUI, the React 19 jump is close to free.
 
-TypeScript follows the same logic: Phase 0 sets up the *infrastructure* (`tsconfig.json` with `allowJs`), and files convert to `.tsx` as they're rewritten in Phase 2. Converting first and rewriting second is double work.
+TypeScript follows the same logic: Phase 0 sets up the _infrastructure_ (`tsconfig.json` with `allowJs`), and files convert to `.tsx` as they're rewritten in Phase 2. Converting first and rewriting second is double work.
 
 ## Working setup
 
@@ -28,11 +28,11 @@ plus a manual pass in both themes at 375px / 768px / 1440px.
 
 ## Baseline (measured at start of Phase 0, Next 14.2.5)
 
-| Route | Page JS | First Load JS | Render |
-| --- | --- | --- | --- |
-| `/` | 51.7 kB | **232 kB** | `ƒ` dynamic |
-| `/contact` | 39.3 kB | **207 kB** | `ƒ` dynamic |
-| shared chunks | — | 87.3 kB | — |
+| Route         | Page JS | First Load JS | Render      |
+| ------------- | ------- | ------------- | ----------- |
+| `/`           | 51.7 kB | **232 kB**    | `ƒ` dynamic |
+| `/contact`    | 39.3 kB | **207 kB**    | `ƒ` dynamic |
+| shared chunks | —       | 87.3 kB       | —           |
 
 Both routes are dynamic purely because of the `headers()` call — Phase 3.3 should flip both to `○` static. Phase 2 should move the First Load numbers substantially, since MUI + emotion + react-pdf dominate that 232 kB. Re-measure at the end of Phases 2, 3, and 4.
 
@@ -62,10 +62,10 @@ Replace [jsconfig.json](../jsconfig.json) with a `tsconfig.json` carrying the sa
 
 ### 0.3 Prune dependencies
 
-| Package | Why |
-| --- | --- |
-| `react-router-dom` | Never imported. A router dependency in a Next app is a confusing signal in a repo people read. |
-| `react-device-detect` | Only a commented-out import at [layout.jsx:7](../src/app/layout.jsx#L7). |
+| Package               | Why                                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------- |
+| `react-router-dom`    | Never imported. A router dependency in a Next app is a confusing signal in a repo people read. |
+| `react-device-detect` | Only a commented-out import at [layout.jsx:7](../src/app/layout.jsx#L7).                       |
 
 ### 0.4 Delete dead code
 
@@ -75,7 +75,7 @@ Replace [jsconfig.json](../jsconfig.json) with a `tsconfig.json` carrying the sa
 - [ProjectModal.jsx:74-83](../src/app/components/ProjectModal.jsx#L74-L83) — commented-out animation logic.
 - Unused imports: `useTheme` in [AppContainer.jsx:11](../src/app/AppContainer.jsx#L11), `createTheme` in [layout.jsx:3](../src/app/layout.jsx#L3), six MUI imports in [page.jsx:3](../src/app/page.jsx#L3), and others ESLint will surface.
 - Missing `key` props at [Projects.jsx:204](../src/app/subpages/Projects.jsx#L204) and [ProjectModal.jsx:118](../src/app/components/ProjectModal.jsx#L118).
-- Collapse [Tools.jsx:159-189](../src/app/subpages/Tools.jsx#L159-L189) — the same eight-line animate-out/swap/animate-in sequence written four times — into one helper. Note it currently drives the *tools* scope with `langaugesAnim`, the languages animator (typo included).
+- Collapse [Tools.jsx:159-189](../src/app/subpages/Tools.jsx#L159-L189) — the same eight-line animate-out/swap/animate-in sequence written four times — into one helper. Note it currently drives the _tools_ scope with `langaugesAnim`, the languages animator (typo included).
 
 **Exit criteria:** lint and build clean, zero console warnings in dev.
 
@@ -104,7 +104,9 @@ Keep `next/font` — it self-hosts and eliminates the render-blocking Google Fon
 
 ```ts
 export const londrina = Londrina_Solid({
-  weight: ["300", "400"], subsets: ["latin"], display: "swap",
+  weight: ["300", "400"],
+  subsets: ["latin"],
+  display: "swap",
   variable: "--font-display",
 });
 // jaldi → --font-body · Eagle_Lake → --font-magic-sub
@@ -123,34 +125,44 @@ All values below come straight from [theme.js](../src/theme.js) — this is a re
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-brand:  #3B7A9E;   /* palette.primary.main   */
-  --color-deep:   #152C38;   /* primary.dark  / text.dark  */
-  --color-mid:    #375668;   /* primary.middle */
-  --color-pale:   #D9D9D9;   /* primary.light / text.light */
-  --color-sage:   #C4C8BC;   /* accent.medium   */
-  --color-teal:   #3A9E82;   /* accent.analogous */
-  --color-mint:   #a6c9bf;   /* accent.midLight  */
-  --color-cream:  #E6F0E5;   /* accent.light     */
-  --color-clay:   #9E743A;   /* accent.complement */
+  --color-brand: #3b7a9e; /* palette.primary.main   */
+  --color-deep: #152c38; /* primary.dark  / text.dark  */
+  --color-mid: #375668; /* primary.middle */
+  --color-pale: #d9d9d9; /* primary.light / text.light */
+  --color-sage: #c4c8bc; /* accent.medium   */
+  --color-teal: #3a9e82; /* accent.analogous */
+  --color-mint: #a6c9bf; /* accent.midLight  */
+  --color-cream: #e6f0e5; /* accent.light     */
+  --color-clay: #9e743a; /* accent.complement */
 
-  --font-display:    var(--font-display);
-  --font-body:       var(--font-body);
-  --font-magic:      var(--font-magic);
-  --font-magic-sub:  var(--font-magic-sub);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-magic: var(--font-magic);
+  --font-magic-sub: var(--font-magic-sub);
 }
 
 /* Semantic tokens that flip with the theme. `@theme inline` keeps the
    var reference live so it resolves per-element instead of being frozen. */
 @layer base {
-  :root      { --fg: var(--color-deep); --grad-a: var(--color-mint); --grad-b: var(--color-sage); }
-  .dark      { --fg: var(--color-pale); --grad-a: var(--color-deep); --grad-b: var(--color-mid);  }
+  :root {
+    --fg: var(--color-deep);
+    --grad-a: var(--color-mint);
+    --grad-b: var(--color-sage);
+  }
+  .dark {
+    --fg: var(--color-pale);
+    --grad-a: var(--color-deep);
+    --grad-b: var(--color-mid);
+  }
   body {
     color: var(--fg);
     background: linear-gradient(to bottom, var(--grad-a) 2%, var(--grad-b) 50%, var(--grad-a) 100%);
   }
 }
 
-@theme inline { --color-fg: var(--fg); }
+@theme inline {
+  --color-fg: var(--fg);
+}
 ```
 
 This kills the duplicated gradient currently maintained in both [theme.js:67-80](../src/theme.js#L67-L80) and [globals.css:22](../src/app/globals.css#L22).
@@ -169,9 +181,12 @@ MUI's breakpoints (600/900/1200/1536) differ from Tailwind's defaults (640/768/1
 Add a small blocking script in `<head>` to set the class before paint, or the page flashes light on every load:
 
 ```tsx
-<script dangerouslySetInnerHTML={{ __html:
-  `try{var t=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
-   document.documentElement.classList.toggle('dark',t==='dark')}catch(e){}` }} />
+<script
+  dangerouslySetInnerHTML={{
+    __html: `try{var t=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+   document.documentElement.classList.toggle('dark',t==='dark')}catch(e){}`,
+  }}
+/>
 ```
 
 **Exit criteria:** toggle flips the class and persists across reload; no flash on hard refresh; MUI still renders (both systems coexist through Phase 2).
@@ -188,30 +203,30 @@ Leaf-first, so no component is rewritten twice. Convert each file to `.tsx` as y
 
 **A shared `<Modal>`** — build this before 2.5. A native `<dialog>` gives Escape handling, backdrop, focus trap, and inert background for free; all of that is currently either hand-rolled or missing. Both modals then hold only their content.
 
-**Animation strategy — Motion owns everything stateful.** Tailwind replaces emotion as the *styling* engine, but emotion is also doing animation work in two places, and those go to Motion rather than to CSS keyframes:
+**Animation strategy — Motion owns everything stateful.** Tailwind replaces emotion as the _styling_ engine, but emotion is also doing animation work in two places, and those go to Motion rather than to CSS keyframes:
 
-| Today | After |
-| --- | --- |
+| Today                                                                                   | After                                             |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | emotion `keyframes` → `fan()` ([Projects.jsx:83](../src/app/subpages/Projects.jsx#L83)) | Motion `variants` + `staggerChildren` (Phase 3.5) |
-| MUI `Collapse` ([Navbar.jsx:165](../src/app/components/Navbar.jsx#L165)) | Motion `AnimatePresence` + height variants |
-| MUI `Modal` backdrop fade | Motion `AnimatePresence` on the shared `<Modal>` |
+| MUI `Collapse` ([Navbar.jsx:165](../src/app/components/Navbar.jsx#L165))                | Motion `AnimatePresence` + height variants        |
+| MUI `Modal` backdrop fade                                                               | Motion `AnimatePresence` on the shared `<Modal>`  |
 
 Motion is already a dependency and already drives the logo spin, the tools-list toggle, and `RotatingCard`, so this consolidates rather than adds. The dividing line: **Tailwind for static styling and simple hover/focus transitions; Motion for anything with enter/exit, orchestration, or gesture state.** Reaching for `@keyframes` in CSS should be the exception.
 
 ### 2.1 Migration order
 
-| # | File | Notes |
-| --- | --- | --- |
-| 1 | `CardBackSide` | Mostly Tailwind already; only `Typography` + `styled` wrappers to drop. |
-| 2 | `MCard` | `Card`/`CardHeader`/`CardMedia`/`CardContent`/`CardActions` → semantic divs. Replace `useMediaQuery(down('xl'))` with `xl:` classes. Convert the JSDoc block at [MCard.jsx:102-117](../src/app/components/MCard.jsx#L102-L117) into a real props interface. |
-| 3 | `RotatingCard` | No MUI. But delete the `ResizeObserver` at [Landing.jsx:107-128](../src/app/subpages/Landing.jsx#L107-L128) and the two width/height states it feeds — a shared `relative` wrapper with `absolute inset-0` on both faces does this in CSS. |
-| 4 | `Footer` | Small. Removes a `styled()` defined inside the render body. |
-| 5 | `ResumeModal` | See 2.2 — this one shrinks a lot. |
-| 6 | `ProjectModal` | Onto the shared `<Modal>`. Fix the deprecated `layout="fill" objectFit="cover"` at [ProjectModal.jsx:106-107](../src/app/components/ProjectModal.jsx#L106-L107) → `fill className="object-cover"`. |
-| 7 | `Navbar` | Largest: six `styled()` wrappers plus `AppBar`/`Toolbar`/`Collapse`. `Collapse` → Motion `AnimatePresence` with `height: 0 → auto`. Move the `:before` rules in [styles.css](../src/app/components/styles.css) to `dark:` utilities and delete the file. |
-| 8 | `Landing` · `Tools` · `Projects` | Structure changes land in Phase 3; here, only swap styling. |
-| 9 | `contact/page` | Five `styled()` in the render body plus the whole `FormBox` selector-override block — that's ~60 lines that become a handful of `input` classes. |
-| 10 | Teardown | Delete [theme.js](../src/theme.js) and [AppContainer.jsx](../src/app/AppContainer.jsx) (providers move into the root layout). |
+| #   | File                             | Notes                                                                                                                                                                                                                                                       |
+| --- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `CardBackSide`                   | Mostly Tailwind already; only `Typography` + `styled` wrappers to drop.                                                                                                                                                                                     |
+| 2   | `MCard`                          | `Card`/`CardHeader`/`CardMedia`/`CardContent`/`CardActions` → semantic divs. Replace `useMediaQuery(down('xl'))` with `xl:` classes. Convert the JSDoc block at [MCard.jsx:102-117](../src/app/components/MCard.jsx#L102-L117) into a real props interface. |
+| 3   | `RotatingCard`                   | No MUI. But delete the `ResizeObserver` at [Landing.jsx:107-128](../src/app/subpages/Landing.jsx#L107-L128) and the two width/height states it feeds — a shared `relative` wrapper with `absolute inset-0` on both faces does this in CSS.                  |
+| 4   | `Footer`                         | Small. Removes a `styled()` defined inside the render body.                                                                                                                                                                                                 |
+| 5   | `ResumeModal`                    | See 2.2 — this one shrinks a lot.                                                                                                                                                                                                                           |
+| 6   | `ProjectModal`                   | Onto the shared `<Modal>`. Fix the deprecated `layout="fill" objectFit="cover"` at [ProjectModal.jsx:106-107](../src/app/components/ProjectModal.jsx#L106-L107) → `fill className="object-cover"`.                                                          |
+| 7   | `Navbar`                         | Largest: six `styled()` wrappers plus `AppBar`/`Toolbar`/`Collapse`. `Collapse` → Motion `AnimatePresence` with `height: 0 → auto`. Move the `:before` rules in [styles.css](../src/app/components/styles.css) to `dark:` utilities and delete the file.    |
+| 8   | `Landing` · `Tools` · `Projects` | Structure changes land in Phase 3; here, only swap styling.                                                                                                                                                                                                 |
+| 9   | `contact/page`                   | Five `styled()` in the render body plus the whole `FormBox` selector-override block — that's ~60 lines that become a handful of `input` classes.                                                                                                            |
+| 10  | Teardown                         | Delete [theme.js](../src/theme.js) and [AppContainer.jsx](../src/app/AppContainer.jsx) (providers move into the root layout).                                                                                                                               |
 
 ### 2.2 ResumeModal, specifically
 
@@ -246,9 +261,9 @@ After the collapse, the genuine JS consumers are few: the resume open-vs-modal c
 
 ```ts
 const isMobile = useSyncExternalStore(
-  subscribe,                                       // mql.addEventListener("change", cb)
+  subscribe, // mql.addEventListener("change", cb)
   () => !window.matchMedia("(min-width: 768px)").matches,
-  () => false,                                     // server snapshot
+  () => false, // server snapshot
 );
 ```
 
@@ -258,13 +273,13 @@ Consumers call `useIsMobile()`. Resizing now updates live with no refresh. Keep 
 
 Delete the `headers()` call at [layout.jsx:16-18](../src/app/layout.jsx#L16-L18). It opts the **entire site** out of static generation for a user-agent sniff that Phase 3.2 has now replaced. Also remove the stray `<link rel="stylesheet" href="./globals.css">` at [layout.jsx:24](../src/app/layout.jsx#L24) — the file is already imported, and that relative path 404s on `/contact`.
 
-Restructure to `<html><body>{providers}{children}</body></html>`. Currently the providers sit *between* `<html>` and `<body>`, which works only because none of them render a DOM node.
+Restructure to `<html><body>{providers}{children}</body></html>`. Currently the providers sit _between_ `<html>` and `<body>`, which works only because none of them render a DOM node.
 
 Verify with `npm run build` — routes should report as static (`○`), not dynamic (`ƒ`).
 
 ### 3.4 Delete MarginContext
 
-[Margin.jsx](../src/app/components/Margin.jsx) owns a 12-column grid that each *page* reaches up through context to reconfigure on mount ([page.jsx:12-14](../src/app/page.jsx#L12-L14), [contact/page.jsx:83-86](../src/app/contact/page.jsx#L83-L86)) — inverted data flow. The contact page then needs an `isLoading` flag purely to hide the resulting layout shift.
+[Margin.jsx](../src/app/components/Margin.jsx) owns a 12-column grid that each _page_ reaches up through context to reconfigure on mount ([page.jsx:12-14](../src/app/page.jsx#L12-L14), [contact/page.jsx:83-86](../src/app/contact/page.jsx#L83-L86)) — inverted data flow. The contact page then needs an `isLoading` flag purely to hide the resulting layout shift.
 
 Replace with a container class the page owns:
 
@@ -363,15 +378,15 @@ Currently zero of both — worth fixing on a repo that is itself a work sample.
 
 ## Sequencing summary
 
-| Phase | Scope | Risk |
-| --- | --- | --- |
-| 0 — Tooling | lint, format, TS setup, prune, dead code | none |
-| 1 — Tokens & theme | Tailwind v4, fonts, theme context | low |
-| 2 — De-MUI | 10 components, `.tsx` conversion | **high** — the bulk of the work |
-| 3 — Responsive | CSS-first layout, viewport ctx, static rendering | medium |
-| 4 — Framework | Next 16 / React 19 / deps | low, post-Phase-2 |
-| 5 — Polish | metadata, form, a11y | low |
-| 6 — Quality | Playwright, CI | none |
+| Phase              | Scope                                            | Risk                            |
+| ------------------ | ------------------------------------------------ | ------------------------------- |
+| 0 — Tooling        | lint, format, TS setup, prune, dead code         | none                            |
+| 1 — Tokens & theme | Tailwind v4, fonts, theme context                | low                             |
+| 2 — De-MUI         | 10 components, `.tsx` conversion                 | **high** — the bulk of the work |
+| 3 — Responsive     | CSS-first layout, viewport ctx, static rendering | medium                          |
+| 4 — Framework      | Next 16 / React 19 / deps                        | low, post-Phase-2               |
+| 5 — Polish         | metadata, form, a11y                             | low                             |
+| 6 — Quality        | Playwright, CI                                   | none                            |
 
 Phase 2 is the one to pace. Everything before it is preparation that makes it mechanical; everything after it is comparatively cheap.
 

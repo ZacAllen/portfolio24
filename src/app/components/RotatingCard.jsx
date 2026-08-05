@@ -1,6 +1,12 @@
 import { motion } from "motion/react";
 
-const RotatingCard = ({ cardBackText, setCardBackTitle, setCardBackSubtitle, frontCardComponent, backCardComponent }) => {
+const RotatingCard = ({
+  cardBackText,
+  setCardBackTitle,
+  setCardBackSubtitle,
+  frontCardComponent,
+  backCardComponent,
+}) => {
   return (
     <motion.div
       animate={{
