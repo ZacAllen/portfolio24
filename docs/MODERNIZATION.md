@@ -209,6 +209,23 @@ Add a small blocking script in `<head>` to set the class before paint, or the pa
 
 **Exit criteria:** toggle flips the class and persists across reload; no flash on hard refresh; MUI still renders (both systems coexist through Phase 2).
 
+### Phase 1 outcome — ✅ complete
+
+Tailwind v4.3.3 generating correctly alongside MUI; tokens, semantic vars, and font utilities all present in the built CSS. Lint holds at 0 errors / 26 warnings (no new debt), `tsc` clean, both routes 200.
+
+Corrections to the plan as written:
+
+- **Preflight stays off through Phase 1.** The plan said `preflight: false` "goes away" with the v3 config. Wrong: preflight was a truce with MUI, and MUI doesn't leave until Phase 2. Enabling it now would reset margins, borders, and form styles under every MUI component still rendering. Tailwind v4 supports importing layers piecemeal, so `globals.css` imports `theme.css` and `utilities.css` but **not** `preflight.css`. Phase 2 adds that import and deletes the manual resets at the bottom of the file.
+- **`--color-teal` renamed to `--color-jade`.** Tailwind v4 ships a `teal-*` scale; a bare `teal` alongside it reads as a collision.
+- **next/font variables are `--ff-*`, not `--font-*`.** `--font-display: var(--font-display)` is self-referential. The raw font variables use `--ff-*` and the `@theme` block maps them onto Tailwind's `--font-*` tokens, which is what produces `font-display` / `font-body` / `font-magic` utilities.
+- **The context uses `useSyncExternalStore`, not `useState` + a sync effect.** The `dark` class on `<html>` is the single source of truth and React subscribes to it, so there is no second copy of the state to reconcile. The first draft used a mount effect and tripped the very `set-state-in-effect` rule this plan defers — adding to the baseline rather than working within it. Phase 3's viewport hook should use the same pattern.
+- **`useThemeMode`, not `useTheme`** — MUI's `useTheme` is still imported in several files and the collision would be confusing.
+- **The old context is kept at its existing path** with a documented compat shim (`isDarkMode`, `handleDarkMode`, `textColor`, `background`, `lighttext`, `darktext`) so the ~7 MUI consumers keep working. Moving it to `src/lib/` happens in Phase 2 alongside the consumers, rather than churning imports twice.
+
+**Behavior change to be aware of:** first-time visitors now get their system `prefers-color-scheme` instead of always landing in dark mode. Returning visitors get their stored choice. If you'd rather the site always open dark regardless of system setting, that's one clause in `themeScript` in [layout.jsx](../src/app/layout.jsx).
+
+**Not a bug, for future reference:** `--color-jade` does not appear in the built CSS yet. Tailwind v4 prunes theme variables no utility references — `--color-teal-700` survives only because `outline-teal-700` is used in `CardBackSide`. Each token materializes as Phase 2 starts using it.
+
 ---
 
 ## Phase 2 — Migrate off MUI

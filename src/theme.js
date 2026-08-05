@@ -1,33 +1,14 @@
 "use client";
-// Fonts
-import { Roboto, Jaldi, Londrina_Solid, Eagle_Lake } from "next/font/google";
-import localFont from "next/font/local";
 
 import { createTheme } from "@mui/material/styles";
+import { display as main, body as text, magic, magicSub as eagleLake } from "@/lib/fonts";
 
-// This is where we'll store our theming/palettes/etc.
-
-const main = Londrina_Solid({
-  weight: ["300", "400"],
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const text = Jaldi({
-  weight: ["400", "700"],
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const eagleLake = Eagle_Lake({
-  weight: ["400"],
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const magic = localFont({
-  src: "../public/fonts/Belwe-Std-Bold.otf",
-});
+/*
+ * Legacy MUI theme. Colors and fonts now live in src/lib/fonts.ts and the
+ * @theme block in src/app/globals.css; this file re-exposes them in MUI's
+ * shape so existing styled() components keep working until Phase 2 removes
+ * them. Do not add anything new here.
+ */
 
 const dark = "#152C38";
 const mainColor = "#3B7A9E";
