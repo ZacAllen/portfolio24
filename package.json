@@ -6,7 +6,10 @@
     "dev": "next dev -p 1870",
     "build": "next build",
     "start": "next start -p 1870",
-    "lint": "next lint"
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
@@ -30,8 +33,16 @@
   },
   "devDependencies": {
     "@netlify/plugin-nextjs": "^5.9.4",
+    "@types/node": "^26.1.2",
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
     "autoprefixer": "^10.4.20",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.3.0",
+    "eslint-config-prettier": "^10.1.8",
     "postcss": "^8.4.49",
-    "tailwindcss": "^3.4.14"
+    "prettier": "^3.9.6",
+    "tailwindcss": "^3.4.14",
+    "typescript": "^5.9.3"
   }
 }
