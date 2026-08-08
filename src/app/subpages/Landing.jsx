@@ -1,5 +1,5 @@
 "use client";
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useState } from "react";
 import linkedin from "../../../public/assets/img/linkedin.webp";
 import github from "../../../public/assets/img/github.png";
 import { useTheme, Grid, styled, Typography, Box, Divider } from "@mui/material";
@@ -85,8 +85,6 @@ const SubHeaderText = styled(Typography, { shouldForwardProp: (prop) => prop !==
 const Landing = () => {
   const isMobile = useMobile();
   const theme = useTheme();
-  const [backCardWidth, setBackCardWidth] = useState(0);
-  const [backCardHeight, setBackCardHeight] = useState(0);
 
   const cardBackText = [
     { title: "HTML5", subtitle: "It's not programming?" },
@@ -104,29 +102,6 @@ const Landing = () => {
   const footerIcons = [github, linkedin];
   const darkMode = useContext(DarkModeContext);
 
-  useEffect(() => {
-    const card = document?.getElementById("landing-card");
-    if (!card) return;
-
-    const resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const width = entry.contentRect.width || entry.target.offsetWidth;
-        const height = entry.contentRect.height || entry.target.offsetHeight;
-
-        if (width > 0 && height > 0) {
-          setBackCardWidth(width);
-          setBackCardHeight(height);
-        }
-      }
-    });
-
-    resizeObserver.observe(card);
-
-    return () => {
-      resizeObserver.disconnect();
-    };
-  }, []);
-
   const cardFront = (
     <MCard
       id="landing-card"
@@ -140,15 +115,7 @@ const Landing = () => {
       footerText={"© 1997"}
     />
   );
-  const cardBack = (
-    <CardBackSide
-      title={cardBackTitle}
-      subtitle={cardBackSubtitle}
-      id="back-card"
-      backCardWidth={backCardWidth}
-      backCardHeight={backCardHeight}
-    />
-  );
+  const cardBack = <CardBackSide title={cardBackTitle} subtitle={cardBackSubtitle} />;
 
   return (
     <div>

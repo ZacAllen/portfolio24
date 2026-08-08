@@ -20,6 +20,8 @@
     "@mui/material": "^5.16.4",
     "@mui/material-nextjs": "^5.16.4",
     "@tailwindcss/postcss": "^4.3.3",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.30.0",
     "motion": "^11.11.17",
     "next": "14.2.5",
     "react": "^18",

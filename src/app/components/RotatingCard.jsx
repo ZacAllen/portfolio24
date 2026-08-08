@@ -1,5 +1,15 @@
+"use client";
+
 import { motion } from "motion/react";
 
+/**
+ * Flips between two faces on a timer.
+ *
+ * The front face stays in normal flow so it establishes the container's size;
+ * the back is laid over it with `inset-0`. That is what replaces the
+ * ResizeObserver in Landing, which used to measure the front card and feed
+ * width/height into the back as props.
+ */
 const RotatingCard = ({
   cardBackText,
   setCardBackTitle,
@@ -9,10 +19,7 @@ const RotatingCard = ({
 }) => {
   return (
     <motion.div
-      animate={{
-        rotateY: [0, 180, 180, 0],
-        // rotateY: [0, 180],
-      }}
+      animate={{ rotateY: [0, 180, 180, 0] }}
       transition={{
         duration: 4,
         repeat: Infinity,
@@ -21,38 +28,20 @@ const RotatingCard = ({
         repeatDelay: 10,
       }}
       onUpdate={(latest) => {
-        // Check if a full rotation has been completed
+        // Swap the back text while it is hidden, at the end of a full rotation.
         if (latest.rotateY === 0) {
           const index = Math.floor(Math.random() * cardBackText.length);
           setCardBackTitle(cardBackText[index].title);
           setCardBackSubtitle(cardBackText[index].subtitle);
         }
       }}
-      style={{
-        transformStyle: "preserve-3d",
-        perspective: 1000,
-        position: "relative",
-        transformOrigin: "center",
-        width: "100%",
-        display: "flex",
-        justifyContent: "center",
-      }}
+      style={{ transformStyle: "preserve-3d", perspective: 1000 }}
+      className="relative origin-center"
     >
-      {/* Front side */}
-      <div
-        style={{
-          backfaceVisibility: "hidden",
-          position: "absolute",
-          width: "100%",
-          transform: "translateZ(1px)",
-          display: "flex",
-          justifyContent: "center",
-        }}
-      >
-        {frontCardComponent}
+      <div className="backface-hidden transform-[translateZ(1px)]">{frontCardComponent}</div>
+      <div className="absolute inset-0 backface-hidden transform-[rotateY(180deg)_translateZ(1px)]">
+        {backCardComponent}
       </div>
-      {/* Back side */}
-      {backCardComponent}
     </motion.div>
   );
 };

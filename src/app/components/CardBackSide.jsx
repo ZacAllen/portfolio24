@@ -1,79 +1,57 @@
-import { IconButton, Typography, styled } from "@mui/material";
 import Image from "next/image";
+import clsx from "clsx";
 import logoDark from "../../../public/assets/img/logolight.png";
 
-const Container = styled("div")(({ theme, width, height }) => ({
-  backfaceVisibility: "hidden",
-  position: "absolute",
-  width: width,
-  height: height,
-  backgroundColor: "black",
-  transform: "rotateY(180deg) translateZ(1px)",
-  transformOrigin: "center",
-  borderRadius: "16px",
-}));
+/**
+ * Back face of the rotating landing card. Fills its parent — RotatingCard
+ * positions it over the front face — so it no longer needs measured
+ * width/height props.
+ */
+const CardBackSide = ({ title, subtitle }) => {
+  const isShortTitle = title.length < 6;
 
-const Title = styled(Typography, {
-  shouldForwardProp: (prop) => prop !== "charCount",
-})(({ theme, charCount }) => ({
-  zIndex: 2,
-  fontFamily: theme.typography.magicFont,
-  fontSize: charCount < 6 ? "3.5rem" : "2.2rem",
-  lineHeight: 1.2,
-  WebkitTextStroke: "1px #000000",
-  backgroundImage: "linear-gradient(to bottom, #3a7373, #51c8c8)",
-  color: "transparent",
-  backgroundClip: "text",
-}));
-
-const SubTitle = styled(Typography, {
-  shouldForwardProp: (prop) => prop !== "charCount",
-})(({ theme, charCount }) => ({
-  fontFamily: theme.typography.magicFont,
-  color: "white",
-  position: "absolute",
-  left: "25%",
-  bottom: charCount < 6 ? "15px" : "30px",
-  textWrap: "nowrap",
-}));
-
-const BottomText = styled(Typography)(({ theme }) => ({
-  WebkitTextStroke: "1px #000000",
-  fontFamily: theme.typography.magicSubFont,
-  fontSize: "1rem",
-  textTransform: "uppercase",
-  letterSpacing: "0.4em",
-  border: "1px solid black",
-}));
-
-const CardBackSide = ({ title, subtitle, backCardWidth, backCardHeight }) => {
   return (
-    <Container width={backCardWidth} height={backCardHeight}>
-      <div className="flex w-full h-full justify-center items-center">
-        <div className="bg-[#5e3c2e] w-[90%] h-[95%] flex justify-center items-center">
-          <div className="flex w-[90%] h-[95%] outline-1 outline justify-center items-center">
-            <div className="flex w-[90%] h-[90%] rounded-[50%] bg-[#a26147] outline-1 outline outline-teal-700">
-              <div className="flex flex-col w-full h-full justify-between items-center">
-                <div className="relative text-[6rem] leading-[1.2] mt-[20%]">
-                  <Title charCount={title.length}>
-                    <span className="text-[6rem] inline-block align-top leading-[6rem]">{title.charAt(0)}</span>
+    <div className="h-full w-full rounded-2xl bg-black">
+      <div className="flex h-full w-full items-center justify-center">
+        <div className="flex h-[95%] w-[90%] items-center justify-center bg-[#5e3c2e]">
+          <div className="flex h-[95%] w-[90%] items-center justify-center outline-1">
+            <div className="flex h-[90%] w-[90%] rounded-[50%] bg-[#a26147] outline-1 outline-teal-700">
+              <div className="flex h-full w-full flex-col items-center justify-between">
+                <div className="relative mt-[20%] text-[6rem] leading-[1.2]">
+                  <p
+                    className={clsx(
+                      "z-2 bg-linear-to-b from-[#3a7373] to-[#51c8c8] bg-clip-text font-magic leading-[1.2] text-transparent [-webkit-text-stroke:1px_#000]",
+                      isShortTitle ? "text-[3.5rem]" : "text-[2.2rem]",
+                    )}
+                  >
+                    <span className="inline-block align-top text-[6rem] leading-24">{title.charAt(0)}</span>
                     {title.slice(1)}
-                  </Title>
-                  <SubTitle charCount={title.length}>{subtitle}</SubTitle>
+                  </p>
+                  <p
+                    className={clsx(
+                      "absolute left-1/4 whitespace-nowrap font-magic text-white",
+                      isShortTitle ? "bottom-3.75" : "bottom-7.5",
+                    )}
+                  >
+                    {subtitle}
+                  </p>
                 </div>
 
-                <IconButton className="!mt-[20%]">
-                  <Image src={logoDark} alt="z_allen_logo" width={100} height={100} />
-                </IconButton>
-                <div className="bg-[#47a2a2] p-[2px] mb-[10%] bg-opacity-100">
-                  <BottomText>Webmaster</BottomText>
+                <div className="mt-[20%] p-2">
+                  <Image src={logoDark} alt="" width={100} height={100} />
+                </div>
+
+                <div className="mb-[10%] bg-[#47a2a2] p-0.5">
+                  <p className="border border-black font-magic-sub text-base uppercase tracking-[0.4em] [-webkit-text-stroke:1px_#000]">
+                    Webmaster
+                  </p>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </Container>
+    </div>
   );
 };
 
