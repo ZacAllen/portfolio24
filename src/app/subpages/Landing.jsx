@@ -106,7 +106,7 @@ const Landing = () => {
     <MCard
       id="landing-card"
       title="Zach Allen"
-      image={"./assets/img/Me.jpg"}
+      image="/assets/img/Me.jpg"
       type="FE Developer - Human Nerd"
       background={myCardBg}
       description={description}
