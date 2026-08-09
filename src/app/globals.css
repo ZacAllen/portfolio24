@@ -1,13 +1,7 @@
 @layer theme, base, components, utilities;
 
-/*
- * Preflight (Tailwind's `base` layer) is deliberately NOT imported yet. It
- * resets margins, borders, and form styles, which would pull the rug out from
- * under the MUI components still rendering on the page. Phase 2 adds
- *   @import "tailwindcss/preflight.css" layer(base);
- * once MUI is gone, and drops the manual resets further down this file.
- */
 @import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css" layer(utilities);
 
 /* Theme is a class on <html>, applied pre-paint by the script in layout.jsx. */
@@ -64,27 +58,24 @@
   --color-fg-inverse: var(--fg-inverse);
 }
 
-/* ---- Manual resets. Replaced by preflight in Phase 2. ---- */
+/*
+ * Preflight covers margin/padding resets and link styling. What remains here
+ * is app-specific: preventing horizontal overflow and painting the themed
+ * surface.
+ */
 html,
 body {
   max-width: 100vw;
   overflow-x: hidden;
-  margin: 0;
-  padding: 0 !important;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   color: var(--fg);
   background: var(--surface);
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-* {
-  scroll-behavior: smooth;
 }
 
 /* ---- App-specific ---- */

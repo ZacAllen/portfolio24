@@ -1,198 +1,92 @@
 "use client";
 
-import { useContext, useState, useRef, useLayoutEffect } from "react";
-import { MarginContext } from "@/utils/helpers/MarginContext";
-import { DarkModeContext } from "@/utils/helpers/DarkModeContext";
-import { sendEmail } from "@/utils/helpers/contact";
+import { useRef } from "react";
 import { motion } from "motion/react";
-import { Typography, Button, Box, TextField, IconButton, styled, useTheme } from "@mui/material";
-import { GitHub, LinkedIn } from "@mui/icons-material";
+import { sendEmail } from "@/utils/helpers/contact";
+import { GitHubIcon, LinkedInIcon } from "../components/icons";
 
-const Field = styled(TextField)(({ theme }) => ({}));
+const label = "block font-body text-base text-fg";
+
+const field =
+  "w-full rounded border border-fg bg-fg/5 px-3 py-3 font-body text-fg placeholder:text-fg/60 focus:outline-2 focus:outline-fg md:w-3/4";
+
+const socials = [
+  { href: "https://www.linkedin.com/in/zachsallen/", name: "LinkedIn", Icon: LinkedInIcon },
+  { href: "https://github.com/ZacAllen", name: "GitHub", Icon: GitHubIcon },
+];
 
 const Contact = () => {
-  const { isDarkMode, textColor, lighttext, darktext } = useContext(DarkModeContext);
-
-  const Title = styled(Typography)(({ theme }) => ({
-    color: textColor,
-    fontFamily: theme.typography.mainFont,
-    fontSize: "4rem",
-  }));
-
-  const ContactText = styled(Typography)(({ theme }) => ({
-    color: textColor,
-    fontFamily: theme.typography.textFont,
-    fontSize: "2rem",
-    [theme.breakpoints.down("md")]: {
-      fontSize: "1.5rem",
-    },
-  }));
-
-  const InputText = styled("p")(({ theme }) => ({
-    color: textColor,
-    fontFamily: theme.typography.textFont,
-    fontSize: "1rem",
-  }));
-
-  const FormBox = styled(Box)(({ theme }) => ({
-    "& .MuiTextField-root": {
-      width: "75%",
-      [theme.breakpoints.down("md")]: {
-        width: "100%",
-      },
-      "& .MuiInputBase-root": {
-        backgroundColor: `${textColor}0D`,
-        color: textColor,
-      },
-
-      "& .MuiOutlinedInput-root": {
-        "& fieldset": {
-          borderColor: textColor,
-        },
-        "&:hover fieldset": {
-          borderColor: textColor,
-        },
-        "&.Mui-focused fieldset": {
-          borderColor: textColor,
-        },
-      },
-    },
-    "& .mui-cgzel9-MuiFormLabel-root-MuiInputLabel-root.Mui-focused": {
-      background: "transparent",
-    },
-  }));
-
-  const SubmitButton = styled(Button)(({ theme }) => ({
-    backgroundColor: textColor,
-    color: isDarkMode ? darktext : lighttext,
-    borderRadius: "32px",
-    width: "120px",
-    margin: "1rem",
-    fontFamily: theme.typography.textFont,
-    fontWeight: 600,
-    ":hover": {
-      color: isDarkMode ? darktext : lighttext,
-      backgroundColor: textColor,
-    },
-  }));
-
-  const theme = useTheme();
-  const [margins, setMargins] = useContext(MarginContext);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useLayoutEffect(() => {
-    setMargins({ edges: 2, center: 8 });
-    setIsLoading(false);
-  }, []);
-
-  const formPlaceHolderStyles = {
-    color: textColor,
-    fontFamily: theme.typography.textFont,
-    fontSize: "1.2rem",
-  };
-
   const form = useRef();
 
   return (
-    <>
-      {/* Importing font for swal styling */}
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin />
-      <link
-        href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@100;300;400;900&display=swap"
-        rel="stylesheet"
-      />
+    <div className="mx-auto mb-16 h-auto w-full max-w-4xl px-4 sm:px-6 md:mb-0 md:h-screen lg:px-8">
+      <h1 className="flex w-full justify-center pt-12 font-display text-[4rem] text-fg">Get In Touch</h1>
 
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin />
-      <link
-        href="https://fonts.googleapis.com/css2?family=Jaldi:wght@400;700&family=Londrina+Solid:wght@100;300;400;900&display=swap"
-        rel="stylesheet"
-      />
-      <div className="w-full md:h-screen h-auto mb-16 md:mb-0">
-        <Title className="w-full flex justify-center pt-12">Get In Touch</Title>
-        {!isLoading && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
-            <div className="grid grid-cols-12 gap-4 mt-12">
-              <div className="md:col-span-6 col-span-12">
-                <div className="mt-4">
-                  <ContactText>Interested in working together?</ContactText>
-                  <ContactText>Send me a message and let&apos;s connect!</ContactText>
-                </div>
-                <div className="md:flex hidden" style={{ padding: "5%" }}></div>
-                <div className="mt-4">
-                  <ContactText className="!mb-4">Or, find me on LinkedIn!</ContactText>
-                  <IconButton
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
+        <div className="mt-12 grid grid-cols-12 gap-4">
+          <div className="col-span-12 md:col-span-6">
+            <div className="mt-4 font-body text-2xl text-fg md:text-3xl">
+              <p>Interested in working together?</p>
+              <p>Send me a message and let&apos;s connect!</p>
+            </div>
+
+            <div className="hidden p-[5%] md:flex" />
+
+            <div className="mt-4">
+              <p className="mb-4 font-body text-2xl text-fg md:text-3xl">Or, find me on LinkedIn!</p>
+              <div className="flex">
+                {socials.map(({ href, name, Icon }) => (
+                  <a
+                    key={name}
+                    href={href}
                     target="_blank"
-                    href="https://www.linkedin.com/in/zachsallen/"
-                    disableFocusRipple
-                    disableRipple
-                    sx={{ padding: "0 16px 0 0" }}
+                    rel="noreferrer"
+                    aria-label={name}
+                    className="pr-4 text-fg transition hover:opacity-70"
                   >
-                    <LinkedIn sx={{ fontSize: "36px", color: textColor }} />
-                  </IconButton>
-                  <IconButton
-                    href="https://github.com/ZacAllen"
-                    target="_blank"
-                    disableFocusRipple
-                    disableRipple
-                    sx={{ padding: "0 16px 0 0" }}
-                  >
-                    <GitHub sx={{ fontSize: "36px", color: textColor }} />
-                  </IconButton>
-                </div>
-              </div>
-              <div className="md:col-span-6 col-span-12">
-                <FormBox ref={form} component="form" noValidate autoComplete="off" onSubmit={(e) => sendEmail(e, form)}>
-                  <div>
-                    <InputText>Full Name</InputText>
-                    <Field
-                      InputLabelProps={{
-                        style: formPlaceHolderStyles,
-                      }}
-                      required
-                      id="outlined-required"
-                      label="Required"
-                      placeholder="Your name"
-                      name="from_name"
-                    ></Field>
-                  </div>
-                  <div>
-                    <InputText>Email Address</InputText>
-                    <Field
-                      InputLabelProps={{
-                        style: formPlaceHolderStyles,
-                      }}
-                      required
-                      id="outlined-required"
-                      label="Required"
-                      placeholder="Email"
-                      name="reply_to"
-                    ></Field>
-                  </div>
-                  <div>
-                    <InputText>Message</InputText>
-                    <Field
-                      InputLabelProps={{
-                        style: formPlaceHolderStyles,
-                      }}
-                      multiline={true}
-                      rows={6}
-                      required
-                      id="outlined-required"
-                      label="Required"
-                      placeholder=""
-                      name="message"
-                    ></Field>
-                  </div>
-                  <SubmitButton type="submit">Submit</SubmitButton>
-                </FormBox>
+                    <Icon className="h-9 w-9" />
+                  </a>
+                ))}
               </div>
             </div>
-          </motion.div>
-        )}
-      </div>
-    </>
+          </div>
+
+          <div className="col-span-12 md:col-span-6">
+            <form ref={form} noValidate autoComplete="off" onSubmit={(e) => sendEmail(e, form)}>
+              <div className="mb-4">
+                {/* Each field has a unique id; all three previously shared
+                    id="outlined-required", which broke label association. */}
+                <label className={label} htmlFor="from_name">
+                  Full Name
+                </label>
+                <input className={field} id="from_name" name="from_name" placeholder="Your name" required />
+              </div>
+
+              <div className="mb-4">
+                <label className={label} htmlFor="reply_to">
+                  Email Address
+                </label>
+                <input className={field} id="reply_to" name="reply_to" type="email" placeholder="Email" required />
+              </div>
+
+              <div className="mb-4">
+                <label className={label} htmlFor="message">
+                  Message
+                </label>
+                <textarea className={field} id="message" name="message" rows={6} required />
+              </div>
+
+              <button
+                type="submit"
+                className="m-4 w-30 cursor-pointer rounded-4xl bg-fg py-2 font-body font-semibold text-fg-inverse transition hover:opacity-90"
+              >
+                Submit
+              </button>
+            </form>
+          </div>
+        </div>
+      </motion.div>
+    </div>
   );
 };
 

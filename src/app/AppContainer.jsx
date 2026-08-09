@@ -1,21 +1,20 @@
 "use client";
 
 import Navbar from "./components/Navbar";
-import Margin from "./components/Margin";
 import Footer from "./components/Footer";
-import { DarkModeContextProvider } from "@/utils/helpers/DarkModeContext";
+import { ThemeProvider } from "@/lib/theme-context";
 import { MobileProvider } from "@/utils/helpers/MobileContext";
 
 const AppContainer = ({ children, isMobile }) => {
   return (
-    <DarkModeContextProvider>
+    <ThemeProvider>
       <MobileProvider isMobile={isMobile}>
         <Navbar />
-        {/* Define consistent margin for all children of Layout */}
-        <Margin>{children}</Margin>
+        {/* Pages own their own max-width; this just sets the shared top offset. */}
+        <main className="overflow-hidden pt-[5vh]">{children}</main>
         <Footer />
       </MobileProvider>
-    </DarkModeContextProvider>
+    </ThemeProvider>
   );
 };
 

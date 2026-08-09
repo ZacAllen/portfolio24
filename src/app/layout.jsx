@@ -1,7 +1,4 @@
-import { AppRouterCacheProvider } from "@mui/material-nextjs/v13-appRouter";
 import AppContainer from "./AppContainer";
-import { ThemeProvider } from "@mui/material";
-import theme from "@/theme";
 import { fontVariables } from "@/lib/fonts";
 import "./globals.css";
 import { headers } from "next/headers";
@@ -14,7 +11,7 @@ export const metadata = {
 /*
  * Runs before first paint so the theme never flashes. Kept deliberately tiny
  * and dependency-free; it is the only thing that must execute ahead of
- * hydration. DarkModeContext reads the class back on mount.
+ * hydration. The theme context reads the class back on mount.
  */
 const themeScript = `
 try {
@@ -36,13 +33,9 @@ export default function RootLayout({ children }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <AppRouterCacheProvider>
-        <ThemeProvider theme={theme}>
-          <body>
-            <AppContainer isMobile={isServerMobile}>{children}</AppContainer>
-          </body>
-        </ThemeProvider>
-      </AppRouterCacheProvider>
+      <body>
+        <AppContainer isMobile={isServerMobile}>{children}</AppContainer>
+      </body>
     </html>
   );
 }

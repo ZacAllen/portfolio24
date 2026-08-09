@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
@@ -9,11 +9,10 @@ import Modal from "./Modal";
 
 const ProjectModal = ({ open, setOpen, projectName }) => {
   const [isLoading, setLoading] = useState(true);
-  const [project, setProject] = useState({});
 
-  useEffect(() => {
-    setProject(projects.find((proj) => proj.name === projectName));
-  }, [projectName]);
+  // Derived, not stored. This was previously copied into state by an effect,
+  // which meant an extra render on every selection.
+  const project = projects.find((proj) => proj.name === projectName);
 
   const closeModal = () => {
     setLoading(true);

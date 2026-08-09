@@ -1,13 +1,13 @@
 "use client";
 
-import { useContext, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import clsx from "clsx";
 import { AnimatePresence, motion, useAnimate } from "motion/react";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import ResumeModal, { RESUME_URL } from "./ResumeModal";
-import { DarkModeContext } from "@/utils/helpers/DarkModeContext";
+import { useThemeMode } from "@/lib/theme-context";
 import { useMobile } from "@/utils/helpers/MobileContext";
 import logo from "../../../public/assets/img/logolight.png";
 import logoDark from "../../../public/assets/img/logodark.png";
@@ -33,21 +33,21 @@ const Logo = ({ size }) => (
 
 const Navbar = () => {
   const isMobile = useMobile();
-  const darkMode = useContext(DarkModeContext);
+  const theme = useThemeMode();
   const [scope, animate] = useAnimate();
   const [logoScope, animateLogo] = useAnimate();
   const [isExpanded, setExpanded] = useState(false);
   const [open, setOpen] = useState(false);
 
   const toggleTheme = () => {
-    const degrees = darkMode.isDarkMode ? 360 : -360;
+    const degrees = theme.isDark ? 360 : -360;
     animate(scope.current, { rotate: degrees }, { duration: 0.5 });
     animateLogo(logoScope.current, { rotate: degrees }, { duration: 0.5 });
-    darkMode.toggleTheme();
+    theme.toggleTheme();
   };
 
   const selectTheme = (next) => {
-    if (darkMode.mode !== next) darkMode.setTheme(next);
+    if (theme.mode !== next) theme.setTheme(next);
   };
 
   const showResume = () => {
@@ -91,10 +91,10 @@ const Navbar = () => {
                   <button
                     type="button"
                     onClick={toggleTheme}
-                    aria-label={darkMode.isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
+                    aria-label={theme.isDark ? "Switch to light mode" : "Switch to dark mode"}
                     className="flex cursor-pointer rounded-full border-2 border-deep bg-deep p-2 dark:border-pale dark:bg-pale"
                   >
-                    {darkMode.isDarkMode ? (
+                    {theme.isDark ? (
                       <Moon size={36} className="text-pale dark:text-deep" />
                     ) : (
                       <Sun size={36} className="text-pale dark:text-deep" />
@@ -154,7 +154,7 @@ const Navbar = () => {
                       type="button"
                       onClick={() => selectTheme("dark")}
                       aria-label="Switch to dark mode"
-                      aria-pressed={darkMode.isDarkMode}
+                      aria-pressed={theme.isDark}
                       className="flex w-2/5 cursor-pointer justify-center rounded-l-sm border-r border-deep bg-deep py-2 dark:bg-pale"
                     >
                       <Moon size={36} className="text-pale dark:text-jade" />
@@ -163,7 +163,7 @@ const Navbar = () => {
                       type="button"
                       onClick={() => selectTheme("light")}
                       aria-label="Switch to light mode"
-                      aria-pressed={!darkMode.isDarkMode}
+                      aria-pressed={!theme.isDark}
                       className="flex w-2/5 cursor-pointer justify-center rounded-r-sm border-l border-deep bg-deep py-2 dark:bg-pale"
                     >
                       <Sun size={36} className="text-jade dark:text-deep" />

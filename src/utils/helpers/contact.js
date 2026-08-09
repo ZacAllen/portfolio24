@@ -1,4 +1,3 @@
-import theme from "@/theme";
 import emailjs from "@emailjs/browser";
 import Swal from "sweetalert2";
 
@@ -28,7 +27,7 @@ export const sendEmail = (e, form) => {
       width: isMobile ? "280px" : "400px",
       text: errormsg,
       confirmButtonText: "Ok",
-      confirmButtonColor: theme.palette.primary.main,
+      confirmButtonColor: "var(--color-brand)",
       backdrop: `rgba(76, 240, 109, 0.1)`,
     });
   } else {
@@ -42,7 +41,7 @@ export const sendEmail = (e, form) => {
             width: isMobile ? "280px" : "400px",
             text: "Message sent!",
             confirmButtonText: "Ok",
-            confirmButtonColor: theme.palette.primary.main,
+            confirmButtonColor: "var(--color-brand)",
             backdrop: `rgba(76, 240, 109, 0.1)`,
           });
         },
