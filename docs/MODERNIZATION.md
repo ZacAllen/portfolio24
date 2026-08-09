@@ -278,6 +278,44 @@ npm un @mui/material @mui/icons-material @mui/material-nextjs \
 
 **Exit criteria:** `grep -r "@mui\|@emotion" src/` returns nothing. Bundle size measured before and after (expect a large drop — MUI + emotion + react-pdf is the bulk of the JS).
 
+### Phase 2 outcome — ✅ complete
+
+Zero MUI or emotion imports remain, and no `css-*` / `Mui*` classes appear in the served HTML. **Lint went 26 warnings → 0 with both deferred rules restored to full `error`**, so the baseline block is gone from `eslint.config.mjs`. `tsc` clean, both routes 200.
+
+| Route      | Before | After      | Change        |
+| ---------- | ------ | ---------- | ------------- |
+| `/`        | 232 kB | **182 kB** | −50 kB (−22%) |
+| `/contact` | 207 kB | **149 kB** | −58 kB (−28%) |
+
+Dependencies removed: `@mui/material`, `@mui/icons-material`, `@mui/material-nextjs`, `@emotion/react`, `@emotion/styled`, `@emotion/cache`, `react-pdf`, `react-scroll` (never imported), `react-intersection-observer`. Added: `lucide-react`, `clsx`.
+
+**Work pulled forward from later phases**, because the MUI removal forced it:
+
+- **Phase 3.5 (card fan).** It was built on emotion `keyframes`, so it had to move now. Five `nth-child` blocks → a five-entry transform array driven by Motion `variants` + `whileInView`.
+- **Phase 3.4 (MarginContext).** `Margin` was built on MUI's `Unstable_Grid2`. Porting it only to delete it next phase would have been churn, so it's gone; pages own their width now.
+- **Phase 3.1 for Landing.** Its two `isMobile` branches were near-duplicates. Writing that duplication twice in Tailwind and merging it later was wasted work, so Landing is already CSS-responsive and reads no theme or viewport context at all.
+- **Phase 3.3 provider nesting.** Moving providers inside `<body>` was a natural consequence of deleting MUI's wrapper components.
+
+**Corrections to the plan:**
+
+- **Preflight stayed off until teardown, not enabled in Phase 1.** Already noted under Phase 1, but worth repeating: it went on only after the last MUI component was gone. Turning it on also _restored_ fidelity rather than reducing it — MUI's `Typography` defaults to `margin: 0`, so the no-preflight intermediate had stray default `<p>` margins the original never had.
+- **lucide-react has no brand icons in v1.** GitHub and LinkedIn are inlined from Simple Icons instead of adding a second icon package.
+- **`clsx` was added.** Not in the plan, but conditional class composition across ten components justified 239 bytes.
+
+**Defects found and fixed during the port:**
+
+- MUI `Typography` defaulted to near-black text via `palette.text.primary`. Plain `<p>` inherits `--fg`, which is _light_ in dark mode — `MCard`'s description would have gone invisible on its cream panel. Card-internal text is now explicitly colored.
+- Nav buttons used `border: none` in dark mode and `2px` in light, shifting the layout 4px on every theme toggle. Border width is now constant.
+- Landing passed `"./assets/img/Me.jpg"`, which resolved only because that card renders on `/`. Now root-relative.
+- The center fan card passed `null` for rotation, producing `rotate(null)` — an invalid transform browsers dropped, so its intended offset never applied. **The port preserves what actually rendered, not the apparent intent**; if the card was meant to sit ~14vh higher, that is a deliberate one-line change in `fanLayout`.
+
+**Known behavioral changes to check visually:**
+
+- **Breakpoints shifted** from MUI's 600/900/1200/1536 to Tailwind's 640/768/1024/1280, as decided in Phase 1. Expect small differences near those edges.
+- **Landing's two-column layout now begins at `lg` (1024px).** Previously the split was driven by a server-inferred `isMobile` at ~768px while the inner grid used MUI `lg` spans, leaving 768–1024px loosely defined. It is now explicitly stacked below 1024px.
+- **Page width is max-width-based, not percentage-based** (`max-w-7xl` / `max-w-4xl` vs. 10/12 and 8/12 columns). Content no longer grows without bound on ultrawide displays.
+- **Modals animate in but close instantly.** Exit animation requires holding `<dialog>` open until the animation settles; the previous exit animations were commented out or janky, so this is not a regression.
+
 ---
 
 ## Phase 3 — Responsive architecture
