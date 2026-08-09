@@ -1,51 +1,34 @@
-import React, { useContext } from "react";
-import { styled, Typography, IconButton } from "@mui/material";
-import { GitHub, LinkedIn } from "@mui/icons-material";
-import { DarkModeContext } from "@/utils/helpers/DarkModeContext";
-import { useMobile } from "@/utils/helpers/MobileContext";
+import { GitHubIcon, LinkedInIcon } from "./icons";
 
-const Footer = () => {
-  const isMobile = useMobile();
-  const { isDarkMode, textColor } = useContext(DarkModeContext);
-  const FooterText = styled(Typography)(({ theme }) => ({
-    color: textColor,
-    fontSize: "1rem",
-    fontFamily: theme.typography.textFont,
-  }));
+const socials = [
+  { href: "https://www.linkedin.com/in/zachsallen/", label: "LinkedIn", Icon: LinkedInIcon },
+  { href: "https://github.com/ZacAllen", label: "GitHub", Icon: GitHubIcon },
+];
 
-  return (
-    <div className="w-full bg-transparent border-t-[0.5px] border-x-0 border-b-0 border-gray-500 border-solid h-16">
-      <div className="grid grid-cols-12 h-full items-center">
-        <div className="col-span-1"></div>
-        <div className="col-span-10 flex flex-row justify-between">
-          <div>
-            <FooterText>Copyright © 2025 | Zach Allen</FooterText>
-          </div>
-          <div>
-            <IconButton
+const Footer = () => (
+  <footer className="h-16 w-full border-t-[0.5px] border-gray-500 bg-transparent">
+    <div className="grid h-full grid-cols-12 items-center">
+      <div className="col-span-1" />
+      <div className="col-span-10 flex flex-row justify-between">
+        <p className="font-body text-base text-fg">Copyright © 2025 | Zach Allen</p>
+        <div className="flex">
+          {socials.map(({ href, label, Icon }) => (
+            <a
+              key={label}
+              href={href}
               target="_blank"
-              href="https://www.linkedin.com/in/zachsallen/"
-              disableFocusRipple
-              disableRipple
-              sx={{ padding: "0 16px 0 0" }}
+              rel="noreferrer"
+              aria-label={label}
+              className="pr-4 text-fg transition hover:opacity-70"
             >
-              <LinkedIn sx={{ fontSize: "28px", color: textColor }} />
-            </IconButton>
-            <IconButton
-              href="https://github.com/ZacAllen"
-              target="_blank"
-              disableFocusRipple
-              disableRipple
-              sx={{ padding: "0 16px 0 0" }}
-            >
-              <GitHub sx={{ fontSize: "28px", color: textColor }} />
-            </IconButton>
-          </div>
+              <Icon className="h-7 w-7" />
+            </a>
+          ))}
         </div>
-        <div className="col-span-1"></div>
       </div>
+      <div className="col-span-1" />
     </div>
-  );
-};
+  </footer>
+);
 
 export default Footer;

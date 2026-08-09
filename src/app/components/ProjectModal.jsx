@@ -1,71 +1,15 @@
 "use client";
-import React, { useState, useEffect, useContext } from "react";
+
+import { useState, useEffect } from "react";
 import Image from "next/image";
-import { motion, useAnimate } from "motion/react";
-import { Modal, Typography, Button, styled, CircularProgress, IconButton, Skeleton } from "@mui/material";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
-import CloseIcon from "@mui/icons-material/Close";
-import { projects } from "@/utils/helpers/projectsConfig";
-import { DarkModeContext } from "@/utils/helpers/DarkModeContext";
 import Link from "next/link";
-
-const StyledModal = styled(Modal)(({ theme }) => ({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-}));
-
-const StyledImage = styled(Image)({
-  filter: `drop-shadow(2px 5px 2px black)`,
-});
-
-const StyledContainer = styled("div")(({ theme, bgColor }) => ({
-  background: `${bgColor}`,
-}));
-
-const CloseButton = styled(IconButton)({
-  position: "absolute",
-  top: 0,
-  right: 0,
-});
-
-const Title = styled(Typography)(({ theme }) => ({
-  fontFamily: theme.typography.mainFont,
-  fontSize: "3rem",
-  color: "white",
-  textShadow: "1px 1px 2px black",
-}));
-const SubTitle = styled(Typography)(({ theme }) => ({
-  fontFamily: theme.typography.textFont,
-}));
-const Description = styled(Typography)(({ theme }) => ({
-  fontFamily: theme.typography.textFont,
-  color: "white",
-  fontSize: "16px",
-}));
-const Stack = styled(Typography)(({ theme }) => ({
-  fontFamily: theme.typography.textFont,
-  fontSize: "18px",
-  color: "white",
-}));
-const Type = styled(Typography)(({ theme }) => ({
-  fontFamily: theme.typography.textFont,
-  backgroundColor: theme.palette.primary.light,
-  padding: "4px 8px",
-  borderRadius: "32px",
-}));
-const ProjectLink = styled(Link)(({ theme }) => ({
-  fontFamily: theme.typography.textFont,
-  color: "white",
-  fontSize: "18px",
-  textDecoration: "underline",
-}));
+import { ExternalLink } from "lucide-react";
+import { projects } from "@/utils/helpers/projectsConfig";
+import Modal from "./Modal";
 
 const ProjectModal = ({ open, setOpen, projectName }) => {
-  const [scope] = useAnimate();
   const [isLoading, setLoading] = useState(true);
   const [project, setProject] = useState({});
-  const { background } = useContext(DarkModeContext);
 
   useEffect(() => {
     setProject(projects.find((proj) => proj.name === projectName));
@@ -76,73 +20,74 @@ const ProjectModal = ({ open, setOpen, projectName }) => {
     setOpen(false);
   };
 
-  if (!!project?.name === false) return null;
+  if (!project?.name) return null;
+
+  const links = [
+    { href: project.projectLink, text: "View Project" },
+    { href: project.githubLink, text: "View on Github" },
+  ].filter((link) => link.href);
 
   return (
-    <>
-      <StyledModal open={open} onClose={() => closeModal()} disableEnforceFocus disableAutoFocus>
-        <motion.div ref={scope}>
-          <StyledContainer
-            className="max-h-[80vh] min-h-[65vh] md:min-h-0 overflow-y-scroll md:overflow-hidden flex flex-col md:justify-center items-center relative rounded-xl p-4 md:p-8 lg:w-[60rem] md:w-[40rem] sm:w-[20rem] w-[18rem]"
-            bgColor={project?.backgroundColor}
-          >
-            {project?.name !== "Copycat" ? (
-              <>
-                <div className="w-full text-left pt-8 md:pt-0">
-                  <Title>{project?.name}</Title>
-                  <hr></hr>
+    <Modal open={open} onClose={closeModal} label={`${project.name} details`}>
+      <div
+        className="flex max-h-[80vh] min-h-[65vh] w-[18rem] flex-col items-center overflow-y-scroll rounded-xl p-4 sm:w-[20rem] md:min-h-0 md:w-[40rem] md:justify-center md:overflow-hidden md:p-8 lg:w-[60rem]"
+        style={{ background: project.backgroundColor }}
+      >
+        {project.name !== "Copycat" ? (
+          <>
+            <div className="w-full pt-8 text-left md:pt-0">
+              <h2 className="font-display text-5xl text-white [text-shadow:1px_1px_2px_black]">{project.name}</h2>
+              <hr />
+            </div>
+            <div className="my-6 w-full gap-8 md:grid md:grid-cols-4">
+              <div className="relative my-4 flex h-[10rem] items-center justify-center md:col-span-2 md:my-0 md:h-[20rem] md:w-full md:max-w-full">
+                {isLoading && <div className="h-full w-full animate-pulse bg-gray-400/40" />}
+                <Image
+                  src={project.fullImage}
+                  fill
+                  sizes="(max-width: 768px) 90vw, 30rem"
+                  className="object-cover [filter:drop-shadow(2px_5px_2px_black)]"
+                  alt={`${project.name} screenshot`}
+                  onLoad={() => setLoading(false)}
+                />
+              </div>
+              <div className="my-4 w-full md:col-span-2 md:my-0">
+                <p className="font-body text-2xl text-white">Tools &amp; Tech Stack:</p>
+                <div className="flex w-full flex-wrap items-center gap-4">
+                  {project.fullTypeline?.split(",").map((type) => (
+                    <span key={type} className="rounded-4xl bg-pale px-2 py-1 font-body text-black">
+                      {type}
+                    </span>
+                  ))}
                 </div>
-                <div className="my-6 md:grid md:grid-cols-4 gap-8 w-full">
-                  <div className="flex items-center justify-center md:col-span-2 relative md:max-w-full md:w-full h-[10rem] md:h-[20rem] my-4 md:my-0">
-                    {isLoading && <Skeleton variant="rectangular" width={"100%"} height={"100%"} />}
-                    <StyledImage
-                      src={project?.fullImage}
-                      layout="fill"
-                      objectFit="cover"
-                      alt={`${project?.name}-image`}
-                      onLoad={() => setLoading(false)}
-                    />
-                  </div>
-                  <div className="md:col-span-2 w-full my-4 md:my-0">
-                    <Stack className="!text-[24px]">Tools & Tech Stack:</Stack>
-                    <div className="w-full flex items-center gap-4 flex-wrap">
-                      {project?.fullTypeline &&
-                        project?.fullTypeline.split(",").map((type) => {
-                          return <Type key={type}>{type}</Type>;
-                        })}
-                    </div>
-                    <div className="my-4">
-                      <Description>{project?.description}</Description>
-                    </div>
-                    <div className="flex flex-col mt-8 absolute">
-                      {project.projectLink && (
-                        <ProjectLink href={project.projectLink} target="_blank" prefetch>
-                          <span className="flex items-center gap-2">View Project {<OpenInNewIcon />}</span>
-                        </ProjectLink>
-                      )}
-                      {project.githubLink && (
-                        <ProjectLink href={project.githubLink} target="_blank" prefetch>
-                          <span className="flex items-center gap-2">View on Github {<OpenInNewIcon />}</span>
-                        </ProjectLink>
-                      )}
-                    </div>
-                  </div>
+                <div className="my-4">
+                  <p className="font-body text-base text-white">{project.description}</p>
                 </div>
-              </>
-            ) : (
-              <>
-                <div className="w-full text-center">
-                  <Title>Coming Soon</Title>
+                <div className="absolute mt-8 flex flex-col">
+                  {links.map(({ href, text }) => (
+                    <Link
+                      key={text}
+                      href={href}
+                      target="_blank"
+                      className="font-body text-lg text-white underline"
+                      prefetch
+                    >
+                      <span className="flex items-center gap-2">
+                        {text} <ExternalLink size={20} />
+                      </span>
+                    </Link>
+                  ))}
                 </div>
-              </>
-            )}
-            <CloseButton onClick={() => closeModal()}>
-              <CloseIcon sx={{ color: "gray" }} />
-            </CloseButton>
-          </StyledContainer>
-        </motion.div>
-      </StyledModal>
-    </>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="w-full text-center">
+            <h2 className="font-display text-5xl text-white [text-shadow:1px_1px_2px_black]">Coming Soon</h2>
+          </div>
+        )}
+      </div>
+    </Modal>
   );
 };
 
