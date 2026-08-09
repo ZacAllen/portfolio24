@@ -1,354 +1,181 @@
 "use client";
-import React, { useContext, useState, useEffect } from "react";
+
+import { useContext, useState } from "react";
 import Image from "next/image";
-import {
-  styled,
-  Divider as MuiDivider,
-  Collapse as MuiCollapse,
-  AppBar,
-  Box,
-  Toolbar,
-  Typography,
-  Button,
-  IconButton,
-} from "@mui/material";
-import ResumeModal from "./ResumeModal";
-import ZAllenResume from "../../../public/assets/docs/ZAllenResume.pdf";
-import WbSunnyIcon from "@mui/icons-material/WbSunny";
-import DarkModeOutlinedIcon from "@mui/icons-material/DarkModeOutlined";
-import MenuIcon from "@mui/icons-material/Menu";
-import CloseIcon from "@mui/icons-material/Close";
-import { useAnimate, motion } from "motion/react";
+import Link from "next/link";
+import clsx from "clsx";
+import { AnimatePresence, motion, useAnimate } from "motion/react";
+import { Menu, Moon, Sun, X } from "lucide-react";
+import ResumeModal, { RESUME_URL } from "./ResumeModal";
 import { DarkModeContext } from "@/utils/helpers/DarkModeContext";
+import { useMobile } from "@/utils/helpers/MobileContext";
 import logo from "../../../public/assets/img/logolight.png";
 import logoDark from "../../../public/assets/img/logodark.png";
-import "./styles.css";
-import Link from "next/link";
-import { useMobile } from "@/utils/helpers/MobileContext";
 
-const StyledAppBar = styled(AppBar, { shouldForwardProp: (prop) => prop !== "darkMode" && prop !== "isExpanded" })(({
-  theme,
-  darkMode,
-  isExpanded,
-}) => {
-  const backgroundColor = darkMode?.isDarkMode ? theme.palette.primary.dark : theme.palette.accent.midLight;
-  const gradientHeight = isExpanded ? "90%" : "30%";
+/*
+ * Border width is constant across themes. The MUI original used `border: none`
+ * in dark mode and 2px in light, so every toggle shifted the buttons by 4px.
+ */
+const navButton =
+  "mx-2 w-30 cursor-pointer rounded-4xl border-2 border-deep bg-deep py-2 font-body font-semibold text-pale transition dark:border-pale dark:bg-pale dark:text-deep";
 
-  return {
-    boxShadow: "none",
-    zIndex: 10,
-    background: `linear-gradient(to bottom, ${backgroundColor} 50%, transparent)`,
-    [theme.breakpoints.down("md")]: {
-      background: `linear-gradient(to bottom, ${backgroundColor} ${gradientHeight}, transparent)`,
-      "& .MuiToolbar-root": {
-        background: `linear-gradient(to bottom, ${backgroundColor} ${gradientHeight}, transparent)`,
-      },
-    },
-    paddingRight: "0 !important",
-  };
-});
+const mobileLink = "mt-4 font-body text-2xl text-fg";
 
-const NavButton = styled(Button, { shouldForwardProp: (prop) => prop !== "darkMode" })(({ theme, darkMode }) => {
-  const { isDarkMode, lighttext, darktext, textColor } = darkMode || {};
-  return {
-    backgroundColor: isDarkMode ? lighttext : darktext,
-    color: isDarkMode ? darktext : lighttext,
-    border: isDarkMode ? "none" : `2px solid ${textColor}`,
-    borderRadius: "32px",
-    width: "120px",
-    margin: "0 8px",
-    fontFamily: theme.typography.textFont,
-    fontWeight: 600,
-    ":hover": {
-      color: isDarkMode ? darktext : lighttext,
-      backgroundColor: isDarkMode ? lighttext : darktext,
-    },
-  };
-});
+const divider = "border-t border-fg/20";
 
-const MobileLink = styled(Typography, { shouldForwardProp: (prop) => prop !== "darkMode" })(({ theme, darkMode }) => ({
-  fontFamily: theme.typography.textFont,
-  fontSize: "1.5rem",
-  marginTop: "1rem",
-  color: darkMode.textColor,
-}));
-
-const DarkMode = styled(DarkModeOutlinedIcon, { shouldForwardProp: (prop) => prop !== "darkMode" })(({
-  theme,
-  darkMode,
-}) => {
-  const { isDarkMode, darktext, lighttext } = darkMode || {};
-  const color = isDarkMode ? darktext : lighttext;
-  return {
-    fontSize: "36px",
-    color: color,
-    ":hover": {
-      color: color,
-      backgroundColor: isDarkMode ? lighttext : darktext,
-    },
-
-    [theme.breakpoints.down("lg")]: {
-      color: isDarkMode ? theme.palette.accent.analogous : lighttext,
-      "&:hover": {
-        color: isDarkMode ? theme.palette.accent.analogous : darktext,
-      },
-    },
-  };
-});
-
-const LightMode = styled(WbSunnyIcon, { shouldForwardProp: (prop) => prop !== "darkMode" })(({ theme, darkMode }) => {
-  const { isDarkMode, darktext, lighttext } = darkMode || {};
-  const color = isDarkMode ? darktext : lighttext;
-  return {
-    fontSize: "36px",
-    color: color,
-
-    ":hover": {
-      color: color,
-      backgroundColor: isDarkMode ? lighttext : darktext,
-    },
-
-    [theme.breakpoints.down("lg")]: {
-      color: isDarkMode ? darktext : theme.palette.accent.analogous,
-      "&:hover": {
-        color: isDarkMode ? darktext : theme.palette.accent.analogous,
-      },
-    },
-  };
-});
-
-const NavContainer = styled(Box)({
-  display: "flex",
-  justifyContent: "space-between",
-  width: "100%",
-});
-
-const NavLeft = styled("div")({
-  display: "flex",
-  alignItems: "center",
-});
-
-const NavRight = styled("div")({
-  display: "flex",
-  alignItems: "center",
-});
-
-const Logo = styled(Image)({});
-
-const NavIconButton = styled(IconButton, { shouldForwardProp: (prop) => prop !== "darkMode" })(({
-  theme,
-  darkMode,
-}) => {
-  const { isDarkMode, lighttext, darktext, textColor } = darkMode || {};
-  const bg = isDarkMode ? lighttext : darktext;
-  return {
-    backgroundColor: bg,
-    ":hover": {
-      color: isDarkMode ? darktext : lighttext,
-      backgroundColor: bg,
-    },
-    border: `2px solid ${isDarkMode ? lighttext : textColor}`,
-  };
-});
-
-const MobileIconButton = styled(Button, { shouldForwardProp: (prop) => prop !== "darkMode" })(({ theme, darkMode }) => {
-  const { isDarkMode, lighttext, darktext } = darkMode || {};
-  return {
-    backgroundColor: isDarkMode ? lighttext : darktext,
-    ":hover": {
-      color: isDarkMode ? darktext : lighttext,
-      backgroundColor: isDarkMode ? lighttext : darktext,
-    },
-    "&:focus": {
-      color: isDarkMode ? darktext : theme.palette.accent.analogous,
-    },
-    width: "40%",
-  };
-});
-
-const Collapse = styled(MuiCollapse)({
-  paddingBottom: "2rem",
-});
+/** Both logos render; CSS picks one, so there is no swap on hydration. */
+const Logo = ({ size }) => (
+  <>
+    <Image src={logoDark} width={size} height={size} alt="Zach Allen logo" className="hidden dark:block" />
+    <Image src={logo} width={size} height={size} alt="Zach Allen logo" className="dark:hidden" />
+  </>
+);
 
 const Navbar = () => {
   const isMobile = useMobile();
   const darkMode = useContext(DarkModeContext);
   const [scope, animate] = useAnimate();
-  const [scopeLogo, animateLogo] = useAnimate();
+  const [logoScope, animateLogo] = useAnimate();
   const [isExpanded, setExpanded] = useState(false);
   const [open, setOpen] = useState(false);
 
-  const handleDarkMode = () => {
-    animate(scope.current, { rotate: darkMode.isDarkMode ? 360 : -360 }, { duration: 0.5 });
-    handleLogo();
-    darkMode.handleDarkMode();
+  const toggleTheme = () => {
+    const degrees = darkMode.isDarkMode ? 360 : -360;
+    animate(scope.current, { rotate: degrees }, { duration: 0.5 });
+    animateLogo(logoScope.current, { rotate: degrees }, { duration: 0.5 });
+    darkMode.toggleTheme();
   };
 
-  const handleLogo = () => {
-    animateLogo(scopeLogo.current, { rotate: darkMode.isDarkMode ? 360 : -360 }, { duration: 0.5 });
-  };
-
-  const handleDarkModeMobile = (mode) => {
-    if ((mode === "dark" && darkMode?.isDarkMode) || (mode === "light" && !darkMode?.isDarkMode)) return null;
-    darkMode.handleDarkMode(mode);
-  };
-
-  const handleMenuExpand = (state) => {
-    setExpanded(!state);
+  const selectTheme = (next) => {
+    if (darkMode.mode !== next) darkMode.setTheme(next);
   };
 
   const showResume = () => {
-    if (isMobile) {
-      window.open(ZAllenResume, "_blank");
-    } else {
-      setOpen(true);
-    }
+    if (isMobile) window.open(RESUME_URL, "_blank");
+    else setOpen(true);
   };
 
-  const Divider = styled(MuiDivider)(({ theme }) => ({
-    borderColor: darkMode?.textColor,
-    opacity: 0.2,
-  }));
-
   return (
-    <Box sx={{ flexGrow: 1 }}>
-      <ResumeModal open={open} setOpen={setOpen} resume={ZAllenResume} />
-      <StyledAppBar position="fixed" darkMode={darkMode} isExpanded={isExpanded}>
-        <Toolbar className={!isMobile && (darkMode.isDarkMode ? "navbar-dark" : "navbar")}>
-          {!isMobile ? (
-            <NavContainer>
-              <NavLeft>
-                <Link href="/" prefetch>
-                  <IconButton size="large" edge="start" color="inherit" aria-label="home">
-                    <motion.div ref={scopeLogo} style={{ transformOrigin: "center" }}>
-                      <Logo src={darkMode?.isDarkMode ? logoDark : logo} width={75} height={75} alt="Zach Allen Logo" />
-                    </motion.div>
-                  </IconButton>
-                </Link>
+    <div className="grow">
+      <ResumeModal open={open} setOpen={setOpen} />
 
-                <Link href="/#projects" prefetch>
-                  <NavButton darkMode={darkMode} sx={{ ml: 8 }}>
-                    Projects
-                  </NavButton>
+      <header
+        className={clsx(
+          "fixed top-0 left-0 z-10 w-full bg-linear-to-b from-mint to-transparent dark:from-deep",
+          // Below md the gradient stretches to cover the expanded menu.
+          isExpanded ? "from-90% md:from-50%" : "from-30% md:from-50%",
+        )}
+      >
+        {!isMobile ? (
+          <div className="relative flex min-h-16 items-center px-6 before:absolute before:top-1/2 before:left-0 before:w-screen before:-translate-y-1/2 before:border-t-[3px] before:border-deep before:bg-black before:content-[''] dark:before:border-pale">
+            <div className="flex w-full justify-between">
+              <div className="flex items-center">
+                <Link href="/" aria-label="Home" prefetch>
+                  <motion.div ref={logoScope} className="origin-center p-3">
+                    <Logo size={75} />
+                  </motion.div>
                 </Link>
-
-                <NavButton darkMode={darkMode} onClick={() => showResume()}>
+                <Link href="/#projects" prefetch className="ml-8">
+                  <span className={navButton}>Projects</span>
+                </Link>
+                <button type="button" className={navButton} onClick={showResume}>
                   Resume
-                </NavButton>
-              </NavLeft>
-              <NavRight>
+                </button>
+              </div>
+
+              <div className="flex items-center">
                 <Link href="/contact" prefetch>
-                  <NavButton darkMode={darkMode}>Contact</NavButton>
+                  <span className={navButton}>Contact</span>
                 </Link>
-                <motion.div ref={scope}>
-                  <NavIconButton
-                    darkMode={darkMode}
-                    edge="end"
-                    color="inherit"
-                    aria-label="menu"
-                    sx={{ mx: 8 }}
-                    onClick={() => handleDarkMode()}
+                <motion.div ref={scope} className="mx-8">
+                  <button
+                    type="button"
+                    onClick={toggleTheme}
+                    aria-label={darkMode.isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
+                    className="flex cursor-pointer rounded-full border-2 border-deep bg-deep p-2 dark:border-pale dark:bg-pale"
                   >
-                    {darkMode?.isDarkMode ? <DarkMode darkMode={darkMode} /> : <LightMode darkMode={darkMode} />}
-                  </NavIconButton>
+                    {darkMode.isDarkMode ? (
+                      <Moon size={36} className="text-pale dark:text-deep" />
+                    ) : (
+                      <Sun size={36} className="text-pale dark:text-deep" />
+                    )}
+                  </button>
                 </motion.div>
-              </NavRight>
-            </NavContainer>
-          ) : (
-            <div className="flex flex-col w-screen">
-              <NavContainer>
-                <NavLeft>
-                  <Link href="/" prefetch>
-                    <IconButton size="large" edge="start" color="inherit" aria-label="home" sx={{ mr: 8 }}>
-                      <Logo src={darkMode?.isDarkMode ? logoDark : logo} width={50} height={50} />
-                    </IconButton>
-                  </Link>
-                </NavLeft>
-                <NavRight>
-                  <IconButton
-                    size="large"
-                    edge="start"
-                    aria-label="menu"
-                    onClick={() => handleMenuExpand(isExpanded)}
-                    sx={{ padding: 0 }}
-                  >
-                    <motion.div ref={scope} className="flex justify-center items-center">
-                      {isExpanded ? (
-                        <CloseIcon style={{ fontSize: "48px", color: darkMode.textColor }} />
-                      ) : (
-                        <MenuIcon style={{ fontSize: "48px", color: darkMode.textColor }} />
-                      )}
-                    </motion.div>
-                  </IconButton>
-                </NavRight>
-              </NavContainer>
-              <Box>
-                <Collapse
-                  in={isExpanded}
-                  timeout={300}
-                  sx={{ borderTop: isExpanded && `1px solid ${darkMode?.textColor}` }}
-                >
-                  <div>
-                    <Link href={"/#projects"} onClick={() => handleMenuExpand(isExpanded)} prefetch>
-                      <MobileLink darkMode={darkMode}>Projects</MobileLink>
-                    </Link>
-                    <Divider />
-                  </div>
-                  <div>
-                    <MobileLink darkMode={darkMode} onClick={() => showResume()}>
-                      Resume
-                    </MobileLink>
-                    <Divider />
-                  </div>
-                  <div>
-                    <Link href="/contact" onClick={() => handleMenuExpand(isExpanded)} prefetch>
-                      <MobileLink darkMode={darkMode}>Contact</MobileLink>
-                    </Link>
-                    <Divider />
-                  </div>
-                  <div className="flex flex-row my-2 justify-center">
-                    <MobileIconButton
-                      sx={{
-                        borderRadius: 0,
-                        borderTopLeftRadius: "5px",
-                        borderBottomLeftRadius: "5px",
-                        borderRight: darkMode?.isDarkMode
-                          ? `1px solid ${darkMode?.darktext}`
-                          : `1px solid ${darkMode?.darktext}`,
-                      }}
-                      darkMode={darkMode}
-                      edge="end"
-                      color="inherit"
-                      aria-label="menu"
-                      onClick={() => handleDarkModeMobile("dark")}
-                    >
-                      <DarkMode darkMode={darkMode} />
-                    </MobileIconButton>
-                    <MobileIconButton
-                      sx={{
-                        borderRadius: 0,
-                        borderTopRightRadius: "5px",
-                        borderBottomRightRadius: "5px",
-                        borderLeft: darkMode?.isDarkMode
-                          ? `1px solid ${darkMode?.darktext}`
-                          : `1px solid ${darkMode?.lighttext}`,
-                      }}
-                      darkMode={darkMode}
-                      edge="end"
-                      color="inherit"
-                      aria-label="menu"
-                      onClick={() => handleDarkModeMobile("light")}
-                    >
-                      <LightMode darkMode={darkMode} />
-                    </MobileIconButton>
-                  </div>
-                </Collapse>
-              </Box>
+              </div>
             </div>
-          )}
-        </Toolbar>
-      </StyledAppBar>
-    </Box>
+          </div>
+        ) : (
+          <div className="flex w-screen flex-col px-4">
+            <div className="flex w-full items-center justify-between">
+              <Link href="/" aria-label="Home" prefetch>
+                <div className="p-3">
+                  <Logo size={50} />
+                </div>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setExpanded((expanded) => !expanded)}
+                aria-label={isExpanded ? "Close menu" : "Open menu"}
+                aria-expanded={isExpanded}
+                aria-controls="mobile-menu"
+                className="flex cursor-pointer items-center justify-center text-fg"
+              >
+                {isExpanded ? <X size={48} /> : <Menu size={48} />}
+              </button>
+            </div>
+
+            <AnimatePresence initial={false}>
+              {isExpanded && (
+                <motion.nav
+                  id="mobile-menu"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.3, ease: "easeInOut" }}
+                  className={clsx("overflow-hidden pb-8", divider)}
+                >
+                  <Link href="/#projects" onClick={() => setExpanded(false)} prefetch>
+                    <p className={mobileLink}>Projects</p>
+                  </Link>
+                  <hr className={divider} />
+
+                  <p className={clsx(mobileLink, "cursor-pointer")} onClick={showResume}>
+                    Resume
+                  </p>
+                  <hr className={divider} />
+
+                  <Link href="/contact" onClick={() => setExpanded(false)} prefetch>
+                    <p className={mobileLink}>Contact</p>
+                  </Link>
+                  <hr className={divider} />
+
+                  <div className="my-2 flex flex-row justify-center">
+                    <button
+                      type="button"
+                      onClick={() => selectTheme("dark")}
+                      aria-label="Switch to dark mode"
+                      aria-pressed={darkMode.isDarkMode}
+                      className="flex w-2/5 cursor-pointer justify-center rounded-l-sm border-r border-deep bg-deep py-2 dark:bg-pale"
+                    >
+                      <Moon size={36} className="text-pale dark:text-jade" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectTheme("light")}
+                      aria-label="Switch to light mode"
+                      aria-pressed={!darkMode.isDarkMode}
+                      className="flex w-2/5 cursor-pointer justify-center rounded-r-sm border-l border-deep bg-deep py-2 dark:bg-pale"
+                    >
+                      <Sun size={36} className="text-jade dark:text-deep" />
+                    </button>
+                  </div>
+                </motion.nav>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
+      </header>
+    </div>
   );
 };
 
