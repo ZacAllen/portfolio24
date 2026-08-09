@@ -45,11 +45,14 @@
 @layer base {
   :root {
     --fg: var(--color-deep);
+    /* For text sitting on a --fg-colored surface. */
+    --fg-inverse: var(--color-pale);
     --surface: linear-gradient(to bottom, var(--color-mint) 2%, var(--color-sage) 30%, var(--color-mint) 95%);
   }
 
   .dark {
     --fg: var(--color-pale);
+    --fg-inverse: var(--color-deep);
     --surface: linear-gradient(to bottom, var(--color-deep) 2%, var(--color-mid) 50%, var(--color-deep) 100%);
   }
 }
@@ -58,6 +61,7 @@
    value once at :root — that is what lets them flip with the theme. */
 @theme inline {
   --color-fg: var(--fg);
+  --color-fg-inverse: var(--fg-inverse);
 }
 
 /* ---- Manual resets. Replaced by preflight in Phase 2. ---- */
@@ -122,4 +126,17 @@ a {
   -webkit-transition-timing-function: linear;
   -o-transition-timing-function: linear;
   transition-timing-function: linear;
+}
+
+/* Project carousel (mobile). Previously nested inside a styled() wrapper. */
+.projects-swiper .swiper-slide-shadow {
+  background: none !important;
+}
+
+.projects-swiper .swiper-pagination {
+  bottom: -10% !important;
+}
+
+.projects-swiper .swiper-pagination-bullet-active {
+  background: var(--color-brand);
 }

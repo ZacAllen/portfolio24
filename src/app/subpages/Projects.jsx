@@ -1,215 +1,117 @@
 "use client";
-import React, { useEffect, useContext, useState } from "react";
-import { styled, Typography, keyframes } from "@mui/material";
-import { Swiper, SwiperSlide } from "swiper/react";
+
+import { useState } from "react";
 import { motion } from "motion/react";
-import { Navigation, EffectCards, Pagination, A11y } from "swiper/modules";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { EffectCards, Navigation, Pagination, A11y } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
-import "swiper/css/scrollbar";
 import MCard from "../components/MCard";
-import { DarkModeContext } from "@/utils/helpers/DarkModeContext";
-import { useMobile } from "@/utils/helpers/MobileContext";
-import { useInView } from "react-intersection-observer";
 import ProjectModal from "../components/ProjectModal";
 import { projects } from "@/utils/helpers/projectsConfig";
+import { useMobile } from "@/utils/helpers/MobileContext";
 
 import github from "../../../public/assets/img/github.png";
 
-const ProjectsContainer = styled("div")(({ theme }) => ({
-  height: "48rem",
-  display: "flex",
-  maxWidth: "100vw",
-  alignItems: "center",
-  [theme.breakpoints.down("md")]: {
-    alignItems: "baseline",
-  },
-  "& .swiper-3d .swiper-slide-shadow": {
-    background: "none !important",
-  },
-  "& .swiper-pagination": {
-    bottom: "-10% !important",
-  },
-  "& .swiper-pagination-bullet-active": {
-    background: theme.palette.primary.main,
-  },
-}));
+const footerIcons = [github];
 
-const Title = styled(Typography, { shouldForwardProp: (prop) => prop !== "darkMode" })(({ theme, darkMode }) => ({
-  color: darkMode?.textColor,
-  fontFamily: theme.typography.mainFont,
-  fontSize: "4rem",
-  lineHeight: "0.75",
-  [theme.breakpoints.down("sm")]: {
-    padding: 0,
-    fontSize: "4rem",
-  },
-}));
-
-const CurrentProjectTitle = styled(Typography, { shouldForwardProp: (prop) => prop !== "darkMode" })(
-  ({ theme, darkMode }) => ({
-    color: darkMode?.textColor,
-    WebkitTextStroke: "1px navy",
-    fontFamily: theme.typography.mainFont,
-    position: "absolute",
-    top: "22rem",
-    fontSize: "2.5rem",
-  }),
-);
-
-const StyledSwiper = styled(Swiper)(({ theme }) => ({
-  maxWidth: "380px",
-  overflow: "visible",
-  [theme.breakpoints.down("sm")]: {
-    marginLeft: "10%",
-  },
-}));
-
-/**
+/*
+ * Resting position of each fanned card, in viewport units.
  *
- * @param { string } rC Rotate degree coords
- * @param { number } tX Translate X (px)
- * @param { number } tY Translate Y (px)
- * @param { number } pW Window width
- * @param { number } pH Window height
- * @returns
+ * These replace five near-identical nth-child blocks whose emotion keyframes
+ * derived vw/vh from hardcoded 1920x1080 constants; the values below are those
+ * results, so the layout is unchanged but no longer assumes a screen size.
+ *
+ * The center card sits at the base translate(-50%, -50%). Its original entry
+ * passed `null` for rotation, producing `rotate(null)` — an invalid transform
+ * that the browser dropped, so its intended offset never actually applied.
+ * This preserves what rendered rather than the apparent intent.
  */
-const fan = (rC, tX, tY, pW, pH, triggerAnim) => {
-  const xValue = (tX / pW) * 100;
-  const yValue = (tY / pH) * 100;
-
-  if (triggerAnim) {
-    return keyframes`
-  0% {
-    transform: rotate(0deg) translate(-50%, 0%);
-    opacity: 0;
-  }
-  100% {
-    transform: rotate(${rC}) translateX(${xValue}vw) translateY(${yValue}vh);
-    opacity: 1;
-  }  
-`;
-  }
-};
-
-const animTime = `0.5s`;
-
-const CardContainer = styled("div", {
-  shouldForwardProp: (prop) => prop !== "pageWidth" && prop !== "pageHeight" && prop !== "triggerAnim",
-})(({ theme, pageWidth, pageHeight, triggerAnim }) => ({
-  display: "flex",
-  width: "100%",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: "10px",
-  position: "relative",
-  marginBottom: "12rem",
-  "& .mCard": {
-    opacity: "0",
-    maxWidth: "calc(22% - 20px)",
-    position: "absolute",
-    top: "50%",
-    left: "50%",
-    transform: "translate(-50%, -50%)",
-    cursor: "pointer",
-    "&:hover": {
-      zIndex: "99 !important",
-    },
-  },
-  "& .mCard:nth-child(1)": {
-    zIndex: 5,
-    animation: `${fan("30deg", 200, -260, pageWidth, pageHeight, triggerAnim)} ${animTime} forwards 0.3s`,
-  },
-  "& .mCard:nth-child(2)": {
-    zIndex: 4,
-    animation: `${fan("15deg", 30, -250, pageWidth, pageHeight, triggerAnim)} ${animTime} forwards 0.3s`,
-  },
-  "& .mCard:nth-child(3)": {
-    zIndex: 3,
-    animation: `${fan(null, 0, -150, pageWidth, pageHeight, triggerAnim)} ${animTime} forwards 0.3s`,
-  },
-  "& .mCard:nth-child(4)": {
-    zIndex: 2,
-    animation: `${fan("-15deg", -315, -340, pageWidth, pageHeight, triggerAnim)} ${animTime} forwards 0.3s`,
-  },
-  "& .mCard:nth-child(5)": {
-    zIndex: 1,
-    animation: `${fan("-30deg", -460, -440, pageWidth, pageHeight, triggerAnim)} ${animTime} forwards 0.3s`,
-  },
-}));
+const fanLayout = [
+  { rotate: 30, x: "10.42vw", y: "-24.07vh", z: 5 },
+  { rotate: 15, x: "1.56vw", y: "-23.15vh", z: 4 },
+  { rotate: 0, x: "-50%", y: "-50%", z: 3 },
+  { rotate: -15, x: "-16.41vw", y: "-31.48vh", z: 2 },
+  { rotate: -30, x: "-23.96vw", y: "-40.74vh", z: 1 },
+];
 
 const Projects = () => {
   const isMobile = useMobile();
-  const darkMode = useContext(DarkModeContext);
-
-  const footerIcons = [github];
-  const [triggerAnim, setTriggerAnim] = useState(false);
   const [currentCard, setCurrentCard] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
-  const { ref, inView } = useInView({});
 
-  useEffect(() => {
-    // ** Just do initial animation on scroll-in for now
-    if (inView === true) setTriggerAnim(true);
-  }, [inView]);
-
-  const handleProjectModalOpen = (open) => {
-    setModalOpen(open);
-  };
-
-  const pageWidth = 1920;
-  const pageHeight = 1080;
-  const projectCards = projects.map((proj) => {
-    return (
-      <div className={!isMobile && "mCard"} key={proj.name}>
-        <motion.div whileHover={{ scale: !isMobile && 1.1 }}>
-          <div onClick={() => handleProjectModalOpen(true)}>
-            <MCard
-              setCurrentCard={setCurrentCard}
-              isGroup
-              title={proj.name}
-              image={proj.image}
-              type={proj.typeline}
-              background={proj.backgroundColor}
-              description={proj.shortDesc}
-              // flavorText={flavorText}
-              footerIcons={footerIcons}
-              footerText={proj.footerText}
-            />
-          </div>
-        </motion.div>
-      </div>
-    );
-  });
+  const renderCard = (proj) => (
+    <div onClick={() => setModalOpen(true)}>
+      <MCard
+        setCurrentCard={setCurrentCard}
+        isGroup
+        title={proj.name}
+        image={proj.image}
+        type={proj.typeline}
+        background={proj.backgroundColor}
+        description={proj.shortDesc}
+        footerIcons={footerIcons}
+        footerText={proj.footerText}
+      />
+    </div>
+  );
 
   return (
     <>
       <ProjectModal open={modalOpen} setOpen={setModalOpen} projectName={currentCard} />
-      <Title id="projects" darkMode={darkMode}>
+
+      <h2 id="projects" className="font-display text-[4rem] leading-[0.75] text-fg">
         Projects
-      </Title>
-      <ProjectsContainer>
+      </h2>
+
+      <div className="flex h-[48rem] max-w-screen items-baseline md:items-center">
         {isMobile ? (
-          <div className="w-full mt-8">
-            <StyledSwiper
-              effect={"cards"}
-              pagination={true}
-              grabCursor={true}
+          <div className="projects-swiper mt-8 w-full">
+            <Swiper
+              effect="cards"
+              pagination
+              grabCursor
               modules={[EffectCards, Navigation, Pagination, A11y]}
+              className="ml-[10%] max-w-[380px] overflow-visible sm:ml-0"
             >
-              {projectCards.map((card) => (
-                <SwiperSlide key={card.key}>{card}</SwiperSlide>
+              {projects.map((proj) => (
+                <SwiperSlide key={proj.name}>{renderCard(proj)}</SwiperSlide>
               ))}
-            </StyledSwiper>
+            </Swiper>
           </div>
         ) : (
-          <CardContainer pageHeight={pageHeight} pageWidth={pageWidth} triggerAnim={triggerAnim} ref={ref}>
-            {projectCards.map((card) => card)}
-            <CurrentProjectTitle darkMode={darkMode}>{currentCard}</CurrentProjectTitle>
-          </CardContainer>
+          <motion.div
+            className="relative mb-48 flex w-full items-center justify-center gap-2.5"
+            initial="hidden"
+            whileInView="shown"
+            /* Replaces useInView + a triggerAnim state flag. */
+            viewport={{ once: true }}
+          >
+            {projects.map((proj, index) => {
+              const { rotate, x, y, z } = fanLayout[index];
+              return (
+                <motion.div
+                  key={proj.name}
+                  style={{ zIndex: z }}
+                  className="absolute top-1/2 left-1/2 max-w-[calc(22%-20px)] cursor-pointer hover:z-99"
+                  variants={{
+                    hidden: { opacity: 0, rotate: 0, x: "-50%", y: "0%" },
+                    shown: { opacity: 1, rotate, x, y },
+                  }}
+                  transition={{ duration: 0.5, delay: 0.3 }}
+                  whileHover={{ scale: 1.1 }}
+                >
+                  {renderCard(proj)}
+                </motion.div>
+              );
+            })}
+            <p className="absolute top-[22rem] font-display text-[2.5rem] text-fg [-webkit-text-stroke:1px_navy]">
+              {currentCard}
+            </p>
+          </motion.div>
         )}
-      </ProjectsContainer>
+      </div>
     </>
   );
 };
