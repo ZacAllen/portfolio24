@@ -1,7 +1,6 @@
 import AppContainer from "./AppContainer";
 import { fontVariables } from "@/lib/fonts";
 import "./globals.css";
-import { headers } from "next/headers";
 
 export const metadata = {
   title: "Zach Allen - Frontend Dev",
@@ -21,11 +20,12 @@ try {
 } catch (e) {}
 `;
 
-/* Layout contains all components of website pages denoted as children */
+/*
+ * No headers() call: the user-agent sniff it existed for is gone, replaced by
+ * a matchMedia subscription on the client. That call alone opted every route
+ * out of static generation.
+ */
 export default function RootLayout({ children }) {
-  const headersList = headers();
-  const userAgent = headersList.get("user-agent") || "";
-  const isServerMobile = /mobile|android|iphone|ipad|phone/i.test(userAgent);
   return (
     // `dark` matches the SSR default; the script above corrects it pre-paint,
     // which is a deliberate mismatch React should not warn about.
@@ -34,7 +34,7 @@ export default function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        <AppContainer isMobile={isServerMobile}>{children}</AppContainer>
+        <AppContainer>{children}</AppContainer>
       </body>
     </html>
   );

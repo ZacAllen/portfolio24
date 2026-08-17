@@ -3,7 +3,7 @@
 import Image from "next/image";
 import clsx from "clsx";
 import { CircleUserRound } from "lucide-react";
-import { useMobile } from "@/utils/helpers/MobileContext";
+import { useIsMobile } from "@/lib/viewport-context";
 
 /**
  * MTG-styled card used by the landing and project sections.
@@ -38,7 +38,7 @@ const MCard = ({
   isGroup,
   setCurrentCard,
 }) => {
-  const isMobile = useMobile();
+  const isMobile = useIsMobile();
 
   const setCurrentMobile = () => {
     if (isMobile && setCurrentCard) setCurrentCard(title);

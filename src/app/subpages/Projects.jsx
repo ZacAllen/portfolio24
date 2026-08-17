@@ -10,7 +10,7 @@ import "swiper/css/pagination";
 import MCard from "../components/MCard";
 import ProjectModal from "../components/ProjectModal";
 import { projects } from "@/utils/helpers/projectsConfig";
-import { useMobile } from "@/utils/helpers/MobileContext";
+import { useIsMobile } from "@/lib/viewport-context";
 
 import github from "../../../public/assets/img/github.png";
 
@@ -37,7 +37,17 @@ const fanLayout = [
 ];
 
 const Projects = () => {
-  const isMobile = useMobile();
+  /*
+   * The one place that still branches in JS rather than CSS. Swiper measures
+   * its slides on init, so mounting it inside a `display:none` container gives
+   * every slide zero width and it does not recover without a manual update().
+   * Rendering both trees would also double-mount five cards.
+   *
+   * SSR renders the desktop branch so the cards are in the static HTML. They
+   * ship at opacity 0 via Motion's initial variant, so a mobile client swaps
+   * to the carousel before anything is visible.
+   */
+  const isMobile = useIsMobile();
   const [currentCard, setCurrentCard] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
 
