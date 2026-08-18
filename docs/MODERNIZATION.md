@@ -371,6 +371,36 @@ This also drops `react-intersection-observer` — Motion's `whileInView` covers 
 
 **Exit criteria:** dragging the browser from 1440 → 375 reflows correctly with no refresh; build reports static routes.
 
+### Phase 3 outcome — ✅ complete
+
+Sections 3.4 (MarginContext) and 3.5 (card fan) already landed in Phase 2, where the MUI removal forced them. What remained was the viewport context, the last `isMobile` branches, and static rendering.
+
+| Route      | Before      | After          |
+| ---------- | ----------- | -------------- |
+| `/`        | `ƒ` dynamic | **`○` static** |
+| `/contact` | `ƒ` dynamic | **`○` static** |
+
+Bundle unchanged at 182 kB / 149 kB. Lint 0, `tsc` clean.
+
+Verified: served HTML is byte-identical to `.next/server/app/index.html`, contains all five project names, and is **byte-identical across desktop and mobile user agents** — which is the direct proof the UA sniff is gone.
+
+- **Navbar reads no viewport state at all.** Both navs render and CSS picks one. The trick was giving each tree its own resume behavior — desktop opens the modal, mobile opens the PDF — which removed the last reason to branch in JS.
+- **Projects keeps its JS branch, deliberately.** Swiper measures slides on init, so mounting it inside a `display:none` container gives every slide zero width with no recovery short of a manual `update()`. Rendering both trees would also double-mount five cards. This is the documented exception to the CSS-first rule, not an oversight.
+
+**Correction made during verification:** the hook's `getServerSnapshot` first returned `null`, on the reasoning that the viewport is genuinely unknowable during SSR. That was wrong in effect — it left the projects section **empty in the prerendered HTML**, a regression against the old UA sniff, which at least server-rendered a real tree. It now returns `false`, so the desktop tree ships in the static markup carrying Motion's `initial` variant (`opacity: 0`): crawlable, but invisible until the client picks a tree. Confirmed in the built output — five cards present, each with `opacity:0` inline.
+
+> **Verification gotcha, twice burned.** On Windows `pkill -f next-server` does **not** reliably kill the dev/prod server. `npm start` then fails with `EADDRINUSE`, the shell keeps going, and `curl` silently reads the _previous_ build — which looks like a passing or failing test that has nothing to do with your changes. Kill by PID instead, and check the log:
+>
+> ```bash
+> for pid in $(netstat -ano | grep ":1870.*LISTENING" | awk '{print $NF}' | sort -u); do
+>   taskkill //F //PID $pid
+> done
+> npm start > /tmp/next.log 2>&1 &
+> sleep 10 && grep -q EADDRINUSE /tmp/next.log && echo "STALE SERVER — results invalid"
+> ```
+>
+> Comparing served bytes against `.next/server/app/index.html` catches it immediately.
+
 ---
 
 ## Phase 4 — Framework upgrade
