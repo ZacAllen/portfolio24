@@ -422,6 +422,34 @@ Watch for:
 
 **Exit criteria:** clean build on Turbopack, no peer warnings, deploy preview matches Phase 3 visually.
 
+### Phase 4 outcome — ✅ complete
+
+| Package               | From                   | To          |
+| --------------------- | ---------------------- | ----------- |
+| `next`                | 14.2.5                 | **16.3.2**  |
+| `react` / `react-dom` | 18                     | **19.2.8**  |
+| `motion`              | 11                     | **12.43.0** |
+| `swiper`              | 11                     | **14.1.0**  |
+| `@types/react`        | 18 (pinned in Phase 0) | **19**      |
+
+Builds on **Turbopack** by default — confirmed in the banner, `▲ Next.js 16.3.2 (Turbopack)`. No intervention needed, because Phase 2 emptied `next.config.mjs`; that webpack block was the standing blocker.
+
+**No source changes were required.** Everything the plan anticipated had already been handled: `next/image`'s `layout`/`objectFit` in Phase 2, `headers()` in Phase 3. `swiper/react` and every CSS subpath survive in v14, so the two-major Swiper jump was a version bump only. Lint, `tsc`, and build all exit 0; both routes still `○` static and byte-identical across user agents.
+
+- **`motion@11` pins `react@^18`**, which blocks installing the React 19 types until Motion is upgraded in the same step. Do them together.
+- **Next 16 rewrites `tsconfig.json`** on first build: `jsx` → `react-jsx`, plus a `.next/dev/types` include.
+- **Swiper was on 11, not 13.** The plan said "Swiper 13→14"; it was actually a two-major jump. Harmless, but the plan was wrong about the starting point.
+
+**TypeScript 7: attempted, reverted.** It typechecks cleanly and is dramatically faster (build TS step 1858 ms → **409 ms**), but `typescript-eslint` refuses to load against it:
+
+> `typescript-eslint does not support TS 7.0` — tracked for TS ≥ 7.1 in [typescript-eslint#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940)
+
+Breaking lint entirely is disqualifying, so the project stays on `typescript@^5.9`. **Retry when typescript-eslint ships TS 7 support** — the speedup is worth returning for.
+
+**Bundle measurement has no successor metric.** Next 16 dropped the per-route size table, so the 182 kB / 149 kB First Load JS figures from Phases 2–3 cannot be compared forward. A proxy (summing every `/_next/static/*.js` referenced in the HTML) gives ~274 kB gzip for `/`, but it counts prefetched chunks for other routes that "First Load JS" excluded, so **it is not a like-for-like number and should not be read as a regression**. For real analysis, `npx next build --experimental-analyze` writes a browser treemap to `.next/diagnostics/analyze/index.html`; it prints nothing to stdout.
+
+> **Check exit codes directly, not through a pipe.** `npx eslint . 2>&1 | tail -4; echo $?` reports _tail's_ status, not ESLint's — a crashing linter can read as a pass. Redirect to a file and capture `$?` immediately. This is how the TS 7 failure was initially masked.
+
 ---
 
 ## Phase 5 — Polish
