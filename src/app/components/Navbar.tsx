@@ -174,6 +174,7 @@ const Navbar = () => {
                           aria-pressed={active}
                           className={clsx(
                             "relative flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full font-body font-semibold uppercase transition-colors",
+                            // Deep in both themes: pale on jade is too low-contrast.
                             active ? "text-fg-inverse" : "text-fg/70 hover:text-fg",
                           )}
                         >
@@ -184,7 +185,19 @@ const Navbar = () => {
                               transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
                             />
                           )}
-                          <Icon size={18} className="relative" />
+                          {/*
+                           * Same 360° spin as the desktop toggle: forward as an
+                           * option becomes active, back as it is released.
+                           * initial={false} keeps it still on first render.
+                           */}
+                          <motion.span
+                            className="relative flex"
+                            initial={false}
+                            animate={{ rotate: active ? 360 : 0 }}
+                            transition={{ duration: 0.5 }}
+                          >
+                            <Icon size={18} />
+                          </motion.span>
                           <span className="relative">{label}</span>
                         </button>
                       );
