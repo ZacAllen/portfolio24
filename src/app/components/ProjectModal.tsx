@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import clsx from "clsx";
 import { ExternalLink } from "lucide-react";
 import { projects } from "@/utils/helpers/projectsConfig";
 import Modal from "./Modal";
@@ -36,8 +37,10 @@ const ProjectModal = ({ open, setOpen, projectName }: ProjectModalProps) => {
   return (
     <Modal open={open} onClose={closeModal} label={`${project.name} details`}>
       <div
-        className="flex max-h-[80vh] min-h-[65vh] w-[18rem] flex-col items-center overflow-y-scroll rounded-xl p-4 sm:w-[20rem] md:min-h-0 md:w-[40rem] md:justify-center md:overflow-hidden md:p-8 lg:w-[60rem]"
-        style={{ background: project.backgroundColor }}
+        className={clsx(
+          "flex max-h-[80vh] min-h-[65vh] w-[18rem] flex-col items-center overflow-y-scroll rounded-xl p-4 sm:w-[20rem] md:min-h-0 md:w-[40rem] md:justify-center md:overflow-hidden md:p-8 lg:w-[60rem]",
+          project.bgClass,
+        )}
       >
         {project.name !== "Copycat" ? (
           <>

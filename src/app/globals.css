@@ -120,10 +120,6 @@ body {
 }
 
 /* Project carousel (mobile). Previously nested inside a styled() wrapper. */
-.projects-swiper .swiper-slide-shadow {
-  background: none !important;
-}
-
 .projects-swiper .swiper-pagination {
   bottom: -10% !important;
 }

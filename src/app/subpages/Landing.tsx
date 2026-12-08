@@ -15,10 +15,10 @@ const cardBackText = [
   { title: "Java ", subtitle: "Everyone's favorite!" },
 ];
 
-const myCardBg = "linear-gradient(to bottom, #485A9A, #3A4634);";
+const myCardBg = "bg-linear-to-b from-[#485A9A] to-[#3A4634]";
 const description =
   "Zach is a front-end developer based in Atlanta, GA. In his free time, he enjoys gaming, studying history, taekwondo, and fencing.";
-const flavorText = `"We're in the round era of web design. I predict by 2026, we'll enter another angular age."`;
+const flavorText = `"We're in the round era of web design. I predict by 2028, we'll enter another angular age."`;
 const footerIcons = [github, linkedin];
 
 const Landing = () => {
@@ -31,7 +31,7 @@ const Landing = () => {
       title="Zach Allen"
       image="/assets/img/Me.jpg"
       type="FE Developer - Human Nerd"
-      background={myCardBg}
+      bgClass={myCardBg}
       description={description}
       flavorText={flavorText}
       footerIcons={footerIcons}
@@ -42,7 +42,11 @@ const Landing = () => {
 
   return (
     <section className="my-32 min-h-[80vh] lg:mb-0 lg:flex lg:min-h-0 lg:items-center">
-      <div className="grid w-full lg:grid-cols-12">
+      {/*
+       * grid-cols-1 is minmax(0, 1fr): without it the implicit column sizes to
+       * its widest child and can push content past the page padding.
+       */}
+      <div className="grid w-full grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-1" />
 
         <div className="flex lg:col-span-7">
@@ -53,10 +57,11 @@ const Landing = () => {
             <hr className="my-5 w-full border-t border-pale lg:hidden" />
 
             {/*
-             * Full-bleed below lg, a rounded pill above it. The bleed uses the
-             * standard 100vw + centering trick rather than the previous
-             * negative margin derived from MUI's --Grid-columns variable,
-             * which would break once the Grid wrapper goes away in Phase 3.
+             * Full-bleed below lg, a rounded pill above it. The bleed is the
+             * 100vw + centering trick: it sits centered on the page however
+             * much padding the container has. It only stays contained because
+             * the grid above is grid-cols-1; with an auto-sized column, this
+             * 100vw box would widen the column and drag everything with it.
              */}
             <div className="relative left-1/2 my-8 flex w-screen -translate-x-1/2 items-center justify-start bg-fg [filter:drop-shadow(0px_5px_2px_darkgray)] lg:left-auto lg:w-3/4 lg:translate-x-0 lg:rounded-4xl lg:[filter:drop-shadow(8px_8px_1px_darkgray)] dark:[filter:drop-shadow(0px_5px_2px_black)] lg:dark:[filter:drop-shadow(8px_8px_1px_black)]">
               <p className="min-h-20 p-4 font-body text-xl text-fg-inverse">

@@ -22,8 +22,8 @@ export interface MCardProps {
   type: string;
   description: string;
   flavorText?: string;
-  /** CSS `background` value for the card frame. */
-  background: string;
+  /** Tailwind background classes for the card frame, written out in full. */
+  bgClass: string;
   footerIcons: StaticImageData[];
   footerText: string;
   /** Card is part of the fanned hand. */
@@ -38,7 +38,7 @@ const MCard = ({
   type,
   description,
   flavorText,
-  background,
+  bgClass,
   footerIcons,
   footerText,
   isGroup,
@@ -58,7 +58,7 @@ const MCard = ({
           isGroup ? "max-h-[450px] min-w-[240px] max-md:max-h-[392px]" : "max-h-[511px] min-h-[480px] min-w-[300px]",
         )}
       >
-        <div className="rounded-[10px] p-[5px]" style={{ background }}>
+        <div className={clsx("rounded-[10px] p-[5px]", bgClass)}>
           {/* Title bar */}
           <div className="rounded-[10px] border-[3px] border-black bg-sage p-0.5">
             <p className="pl-2 font-display text-base text-black">{title}</p>

@@ -10,7 +10,7 @@ const Footer = () => (
     <div className="grid h-full grid-cols-12 items-center">
       <div className="col-span-1" />
       <div className="col-span-10 flex flex-row justify-between">
-        <p className="font-body text-base text-fg">Copyright © 2025 | Zach Allen</p>
+        <p className="font-body text-base text-fg">Copyright © 2026 | Zach Allen</p>
         <div className="flex">
           {socials.map(({ href, label, Icon }) => (
             <a

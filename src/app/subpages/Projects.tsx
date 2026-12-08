@@ -59,7 +59,7 @@ const Projects = () => {
         title={proj.name}
         image={proj.image}
         type={proj.typeline}
-        background={proj.backgroundColor}
+        bgClass={proj.bgClass}
         description={proj.shortDesc}
         footerIcons={footerIcons}
         footerText={proj.footerText}
@@ -78,12 +78,24 @@ const Projects = () => {
       <div className="flex h-[48rem] max-w-screen items-baseline md:items-center">
         {isMobile ? (
           <div className="projects-swiper mt-8 w-full">
+            {/*
+             * Sized to the card (MCard caps at 345px) so slide and card are the
+             * same width; Swiper's own `.swiper { margin: auto }` then centers
+             * it. That stylesheet is unlayered, so it beats Tailwind's layered
+             * utilities: margin classes here are ignored, and overflow needs `!`.
+             *
+             * The nudge targets .swiper-wrapper (the slides) rather than the
+             * Swiper itself, so the pagination, its sibling, stays centered.
+             * Tailwind's translate-x uses the `translate` property, which
+             * composes with any `transform` Swiper writes instead of fighting it.
+             */}
             <Swiper
               effect="cards"
+              cardsEffect={{ slideShadows: false }}
               pagination
               grabCursor
               modules={[EffectCards, Navigation, Pagination, A11y]}
-              className="ml-[10%] max-w-[380px] overflow-visible sm:ml-0"
+              className="w-full max-w-[345px] overflow-visible! [&_.swiper-wrapper]:translate-x-10"
             >
               {projects.map((proj) => (
                 <SwiperSlide key={proj.name}>{renderCard(proj)}</SwiperSlide>
@@ -92,7 +104,7 @@ const Projects = () => {
           </div>
         ) : (
           <motion.div
-            className="relative mb-48 flex w-full items-center justify-center gap-2.5"
+            className="relative mb-48 z-10 flex w-full items-center justify-center gap-2.5"
             initial="hidden"
             whileInView="shown"
             /* Replaces useInView + a triggerAnim state flag. */
@@ -101,22 +113,37 @@ const Projects = () => {
             {projects.map((proj, index) => {
               const { rotate, x, y, z } = fanLayout[index];
               return (
+                /*
+                 * The resting zIndex is inline, and inline styles beat
+                 * classes, so the hover override needs `!` (important). It must
+                 * live here on the outer layer: z-index makes this element its
+                 * own stacking context, so nothing set on a descendant can
+                 * raise the card above its siblings.
+                 */
                 <motion.div
                   key={proj.name}
                   style={{ zIndex: z }}
-                  className="absolute top-1/2 left-1/2 max-w-[calc(22%-20px)] cursor-pointer hover:z-99"
+                  className="absolute top-1/2 left-1/2 max-w-[calc(22%-20px)] cursor-pointer hover:z-99!"
                   variants={{
-                    hidden: { opacity: 0, rotate: 0, x: "-50%", y: "0%" },
-                    shown: { opacity: 1, rotate, x, y },
+                    hidden: { opacity: 0, rotate: 0 },
+                    shown: { opacity: 1, rotate },
                   }}
                   transition={{ duration: 0.5, delay: 0.3 }}
-                  whileHover={{ scale: 1.1 }}
                 >
-                  {renderCard(proj)}
+                  <motion.div
+                    variants={{
+                      hidden: { x: "-50%", y: "0%" },
+                      shown: { x, y },
+                    }}
+                    transition={{ duration: 0.2, }}
+                    whileHover={{ scale: 1.1 }}
+                  >
+                    {renderCard(proj)}
+                  </motion.div>
                 </motion.div>
               );
             })}
-            <p className="absolute top-[22rem] font-display text-[2.5rem] text-fg [-webkit-text-stroke:1px_navy]">
+            <p className="absolute top-88 font-display text-[2.5rem] text-fg [-webkit-text-stroke:1px_navy]">
               {currentCard}
             </p>
           </motion.div>

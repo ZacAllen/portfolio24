@@ -14,9 +14,12 @@ import logoDark from "../../../public/assets/img/logodark.png";
 /*
  * Border width is constant across themes. The MUI original used `border: none`
  * in dark mode and 2px in light, so every toggle shifted the buttons by 4px.
+ * Applied directly to <Link>/<button>; inline-flex lets the fixed size take
+ * effect on the <a> elements (inline by default) and centers the label within
+ * the 120x36 box.
  */
 const navButton =
-  "mx-2 w-30 cursor-pointer rounded-4xl border-2 border-deep bg-deep py-2 font-body font-semibold text-pale transition dark:border-pale dark:bg-pale dark:text-deep";
+  "mx-2 inline-flex h-9 w-30 items-center justify-center uppercase cursor-pointer rounded-4xl border-2 border-deep bg-deep font-body font-semibold text-pale transition dark:border-pale dark:bg-pale dark:text-deep";
 
 const mobileLink = "mt-4 font-body text-2xl text-fg";
 
@@ -67,15 +70,15 @@ const Navbar = () => {
       >
         {/* Desktop */}
         <div className="relative hidden min-h-16 items-center px-6 before:absolute before:top-1/2 before:left-0 before:w-screen before:-translate-y-1/2 before:border-t-[3px] before:border-deep before:bg-black before:content-[''] md:flex dark:before:border-pale">
-          <div className="flex w-full justify-between">
+          <div className="flex w-full justify-between z-50">
             <div className="flex items-center">
-              <Link href="/" aria-label="Home" prefetch>
+              <Link href="/" aria-label="Home" prefetch className="mr-8">
                 <motion.div ref={logoScope} className="origin-center p-3">
                   <Logo size={75} />
                 </motion.div>
               </Link>
-              <Link href="/#projects" prefetch className="ml-8">
-                <span className={navButton}>Projects</span>
+              <Link href="/#projects" prefetch className={navButton}>
+                Projects
               </Link>
               <button type="button" className={navButton} onClick={() => setOpen(true)}>
                 Resume
@@ -83,8 +86,8 @@ const Navbar = () => {
             </div>
 
             <div className="flex items-center">
-              <Link href="/contact" prefetch>
-                <span className={navButton}>Contact</span>
+              <Link href="/contact" prefetch className={navButton}>
+                Contact
               </Link>
               <motion.div ref={scope} className="mx-8">
                 <button
@@ -105,10 +108,10 @@ const Navbar = () => {
         </div>
 
         {/* Mobile */}
-        <div className="flex w-screen flex-col px-4 md:hidden">
+        <div className="flex w-full flex-col px-4 md:hidden">
           <div className="flex w-full items-center justify-between">
             <Link href="/" aria-label="Home" prefetch>
-              <div className="p-3">
+              <div className="py-3">
                 <Logo size={50} />
               </div>
             </Link>
