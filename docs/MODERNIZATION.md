@@ -452,6 +452,37 @@ Breaking lint entirely is disqualifying, so the project stays on `typescript@^5.
 
 ---
 
+## Post-Phase-4 audit — 2026-12-07
+
+An audit after a two-month gap, comparing this document against the code, found three things the phase outcomes did not record.
+
+### Gaps found
+
+1. **Nothing had been merged to `master`.** "One merge per phase" did not happen: all Phase 0–4 commits were still on `refactor-and-modernize-portfolio-site`, and the last four (Phase 3 docs, the Phase 4 upgrade and its docs) were never pushed. Production is still the Next 14 / MUI site.
+2. **The `.tsx` conversion never happened.** Phase 2 said "convert each file to `.tsx` as you touch it," but every component, page, and context was still `.jsx`/`.js`. Only `src/lib/fonts.ts` existed, so `tsc --noEmit` was still passing **trivially**, as the Phase 0 outcome warned. Every later "`tsc` clean" in this document checked one file.
+3. **`AppContainer.jsx` survived the Phase 2 teardown**, as a thin `"use client"` wrapper that only nested the providers.
+
+### Resolved in this pass
+
+- **All of `src/` is TypeScript.** 21 files renamed with `git mv` so history follows them. The first `tsc` run after renaming reported **75 errors**, which shows how much the earlier green checks were not covering. All 75 are fixed with no `any`. Lint 0, Prettier clean, build 0, all routes `○` static. The served HTML is byte-identical to the build output and identical across desktop and mobile user agents, and all five project cards are present.
+- **`AppContainer` is deleted.** `ThemeProvider` / `ViewportProvider` / `Navbar` / `<main>` / `Footer` now nest directly in `layout.tsx`. The layout stays a server component; it only _renders_ the client providers, which is why the wrapper never needed to exist.
+- **`MCard`'s JSDoc block is now an exported `MCardProps` interface**, as Phase 2.1 originally specified. `Project` (in `projectsConfig.ts`), `ThemeMode`, and `ThemeContextValue` are exported for reuse.
+
+Small behavior-adjacent changes made during typing:
+
+- `useThemeMode()` **throws** outside `<ThemeProvider>` rather than returning `null`. All consumers are inside it; this gives them a non-null type instead of a check.
+- `ViewportContext` defaults to `false` (the server snapshot) instead of `null`, so a consumer outside the provider behaves like SSR rather than reading `null` as falsy.
+- `sendEmail` reads fields via `FormData(e.currentTarget)` instead of untyped `e.target.elements[...]`, and the `NEXT_PUBLIC_*` env reads are cast to `string`. This is deliberately minimal, since Phase 5.2 replaces the module.
+- `allowJs` stays in `tsconfig.json`: Next re-adds it on build if removed. Nothing under `src/` is JS anymore.
+
+### Still open
+
+- **Merge to `master`** after checking the deploy preview. Until then none of Phases 0–4 is in production.
+- **Suspected defect, not yet verified in a browser:** every `backgroundColor` in `projectsConfig.ts`, and `myCardBg` in `Landing.tsx`, ends in a stray `;` (`"linear-gradient(...);"`). In server-rendered HTML that is harmless, because the browser parses the `style` attribute as declarations. But when React sets a style on the client it assigns through the CSSOM, which rejects the whole value. So the gradient would likely be **missing whenever these render client-side**: `ProjectModal` always (it mounts on click), and `MCard` after client-side navigation back to `/`. Fix: drop the semicolons. It is listed here rather than fixed because no browser check has been done.
+- **TypeScript 7 retry**, pending typescript-eslint support ([#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940)). The codebase is now actually typed, so the speedup would now apply to real checking.
+
+---
+
 ## Phase 5 — Polish
 
 ### 5.1 Metadata
@@ -475,18 +506,19 @@ Move to a server action with `useActionState`:
 - Honeypot field (there is currently no spam protection)
 - Send from the server, so the keys stop being `NEXT_PUBLIC_*` — which also deletes [create-env.js](../create-env.js) and simplifies [netlify.toml](../netlify.toml)
 
-Also note `validateFields` is imported at [contact/page.jsx:6](../src/app/contact/page.jsx#L6) and never called — the validation actually runs inside `sendEmail`.
+The form logic lives in [contact.ts](../src/utils/helpers/contact.ts) (`validateFields` + `sendEmail`); this phase replaces that module outright.
 
 ### 5.3 Accessibility
 
-The landing page advertises "accessible sites worth sharing," so this should be clean.
+The landing page advertises "accessible sites worth sharing," so this should be clean. Several items were fixed during the Phase 2 rewrites without being recorded; status as of the 2026-12-07 audit:
 
-- Missing `alt` on the mobile logo ([Navbar.jsx:259](../src/app/components/Navbar.jsx#L259)); `alt=""` on tool icons where the name is right there ([Tools.jsx:79](../src/app/subpages/Tools.jsx#L79))
-- Three inputs share `id="outlined-required"` ([contact/page.jsx:151,165,179](../src/app/contact/page.jsx#L151)) — invalid HTML, and it breaks label association
-- `aria-label="menu"` on the dark-mode toggles ([Navbar.jsx:244,319,336](../src/app/components/Navbar.jsx#L244)) — should describe the actual action
-- `prefers-reduced-motion` for the infinite Swiper autoplay and the perpetual `RotatingCard` flip. Two `disableOnInteraction: false` comments in `Tools` already flag this. Motion's `useReducedMotion()` hook covers the Motion-driven cases in one line each; Swiper's autoplay needs an explicit `enabled` check.
-- Mobile menu needs `aria-expanded` / `aria-controls`; focus trapping comes free from `<dialog>`
-- Skip-to-content link
+- ✅ Logo `alt` text — both logo images in `Navbar` carry `alt="Zach Allen logo"`.
+- ✅ Duplicate `id="outlined-required"` — the contact inputs now have unique ids matching their labels.
+- ✅ Theme toggles describe their action (`"Switch to light mode"` etc.), and the mobile pair uses `aria-pressed`.
+- ✅ Mobile menu has `aria-expanded` / `aria-controls`; modals get focus trapping from `<dialog>`.
+- ⬜ `alt=""` on the list-view tool icons in [Tools.tsx](../src/app/subpages/Tools.tsx) — the marquee branch uses `alt={item.name}`, the list branch was missed. (Arguably `alt=""` is correct there, since the name is printed beside the icon; pick one and make both branches agree.)
+- ⬜ `prefers-reduced-motion` for the infinite Swiper autoplay and the perpetual `RotatingCard` flip. A `disableOnInteraction: false` comment in `Tools` flags this. Motion's `useReducedMotion()` hook covers the Motion-driven cases in one line each; Swiper's autoplay needs an explicit `enabled` check.
+- ⬜ Skip-to-content link.
 
 ---
 
@@ -518,6 +550,8 @@ Currently zero of both — worth fixing on a repo that is itself a work sample.
 | 4 — Framework      | Next 16 / React 19 / deps                        | low, post-Phase-2               |
 | 5 — Polish         | metadata, form, a11y                             | low                             |
 | 6 — Quality        | Playwright, CI                                   | none                            |
+
+**Status (2026-12-07):** Phases 0–4 done and the post-Phase-4 gaps resolved, except the merge to `master`. Phase 5 is partially done (5.3 mostly; 5.1 and 5.2 not started). Phase 6 is not started.
 
 Phase 2 is the one to pace. Everything before it is preparation that makes it mechanical; everything after it is comparatively cheap.
 
