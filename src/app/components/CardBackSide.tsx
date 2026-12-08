@@ -16,7 +16,8 @@ const CardBackSide = ({ title, subtitle }: CardBackSideProps) => {
   const isShortTitle = title.length < 6;
 
   return (
-    <div className="h-full w-full rounded-2xl bg-black">
+    // text-black pins currentColor so the card ignores the theme's --fg.
+    <div className="h-full w-full rounded-2xl bg-black text-black">
       <div className="flex h-full w-full items-center justify-center">
         <div className="flex h-[95%] w-[90%] items-center justify-center bg-[#5e3c2e]">
           <div className="flex h-[95%] w-[90%] items-center justify-center outline-1">
@@ -34,7 +35,7 @@ const CardBackSide = ({ title, subtitle }: CardBackSideProps) => {
                   </p>
                   <p
                     className={clsx(
-                      "absolute left-1/4 whitespace-nowrap font-magic text-white",
+                      "absolute left-1/4 whitespace-nowrap font-magic text-base text-white",
                       isShortTitle ? "bottom-3.75" : "bottom-7.5",
                     )}
                   >
