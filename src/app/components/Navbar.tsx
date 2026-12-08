@@ -25,6 +25,11 @@ const mobileLink = "mt-4 font-body text-2xl text-fg";
 
 const divider = "border-t border-fg/20";
 
+const themeOptions = [
+  { mode: "dark", label: "Dark", Icon: Moon },
+  { mode: "light", label: "Light", Icon: Sun },
+] as const;
+
 /** Both logos render; CSS picks one, so there is no swap on hydration. */
 const Logo = ({ size }: { size: number }) => (
   <>
@@ -152,25 +157,39 @@ const Navbar = () => {
                 </Link>
                 <hr className={divider} />
 
-                <div className="my-2 flex flex-row justify-center">
-                  <button
-                    type="button"
-                    onClick={() => selectTheme("dark")}
-                    aria-label="Switch to dark mode"
-                    aria-pressed={theme.isDark}
-                    className="flex w-2/5 cursor-pointer justify-center rounded-l-sm border-r border-deep bg-deep py-2 dark:bg-pale"
-                  >
-                    <Moon size={36} className="text-pale dark:text-jade" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => selectTheme("light")}
-                    aria-label="Switch to light mode"
-                    aria-pressed={!theme.isDark}
-                    className="flex w-2/5 cursor-pointer justify-center rounded-r-sm border-l border-deep bg-deep py-2 dark:bg-pale"
-                  >
-                    <Sun size={36} className="text-jade dark:text-deep" />
-                  </button>
+                {/*
+                 * Segmented pill: a tinted track with a solid thumb that slides
+                 * to the active option. Built on the fg/fg-inverse tokens, so
+                 * it flips with the theme without any dark: variants.
+                 */}
+                <div className="mt-6 flex justify-center">
+                  <div className="relative flex w-full max-w-xs rounded-full border border-fg/20 bg-fg/10 p-1">
+                    {themeOptions.map(({ mode, label, Icon }) => {
+                      const active = theme.mode === mode;
+                      return (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => selectTheme(mode)}
+                          aria-pressed={active}
+                          className={clsx(
+                            "relative flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full font-body font-semibold uppercase transition-colors",
+                            active ? "text-fg-inverse" : "text-fg/70 hover:text-fg",
+                          )}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="theme-thumb"
+                              className="absolute inset-0 rounded-full bg-fg"
+                              transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
+                            />
+                          )}
+                          <Icon size={18} className="relative" />
+                          <span className="relative">{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </motion.nav>
             )}
