@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 
 /** Below Tailwind's `md`. Kept here so JS and CSS agree on one number. */
 export const MOBILE_QUERY = "(max-width: 767.98px)";
@@ -18,7 +18,7 @@ export const MOBILE_QUERY = "(max-width: 767.98px)";
  * Motion's `initial` variant applied, so those cards are present in the HTML
  * at opacity 0 and invisible until the client decides.
  */
-const subscribe = (onChange) => {
+const subscribe = (onChange: () => void) => {
   const query = window.matchMedia(MOBILE_QUERY);
   query.addEventListener("change", onChange);
   return () => query.removeEventListener("change", onChange);
@@ -27,12 +27,14 @@ const subscribe = (onChange) => {
 const getSnapshot = () => window.matchMedia(MOBILE_QUERY).matches;
 const getServerSnapshot = () => false;
 
-const ViewportContext = createContext(null);
+// Defaults to the server snapshot, so a consumer outside the provider behaves
+// exactly like one during SSR.
+const ViewportContext = createContext<boolean>(false);
 
-export const ViewportProvider = ({ children }) => {
+export const ViewportProvider = ({ children }: { children: ReactNode }) => {
   const isMobile = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   return <ViewportContext.Provider value={isMobile}>{children}</ViewportContext.Provider>;
 };
 
-/** @returns {boolean} false through SSR/hydration, then live across resizes. */
-export const useIsMobile = () => useContext(ViewportContext);
+/** false through SSR/hydration, then live across resizes. */
+export const useIsMobile = (): boolean => useContext(ViewportContext);

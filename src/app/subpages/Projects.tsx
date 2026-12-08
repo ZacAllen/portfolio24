@@ -9,7 +9,7 @@ import "swiper/css/navigation";
 import "swiper/css/pagination";
 import MCard from "../components/MCard";
 import ProjectModal from "../components/ProjectModal";
-import { projects } from "@/utils/helpers/projectsConfig";
+import { projects, type Project } from "@/utils/helpers/projectsConfig";
 import { useIsMobile } from "@/lib/viewport-context";
 
 import github from "../../../public/assets/img/github.png";
@@ -51,7 +51,7 @@ const Projects = () => {
   const [currentCard, setCurrentCard] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
 
-  const renderCard = (proj) => (
+  const renderCard = (proj: Project) => (
     <div onClick={() => setModalOpen(true)}>
       <MCard
         setCurrentCard={setCurrentCard}

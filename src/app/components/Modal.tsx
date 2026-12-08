@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { X } from "lucide-react";
 
@@ -15,14 +15,19 @@ import { X } from "lucide-react";
  * dialog open until the animation settles, which is more machinery than the
  * previous behavior justified (both modals had their exit animation either
  * commented out or visibly janky).
- *
- * @param {boolean} open
- * @param {() => void} onClose
- * @param {string} className - applied to the content panel, not the dialog
- * @param {string} label - accessible name for the dialog
  */
-const Modal = ({ open, onClose, className = "", label, children }) => {
-  const ref = useRef(null);
+interface ModalProps {
+  open: boolean;
+  onClose: () => void;
+  /** Applied to the content panel, not the dialog. */
+  className?: string;
+  /** Accessible name for the dialog. */
+  label: string;
+  children: ReactNode;
+}
+
+const Modal = ({ open, onClose, className = "", label, children }: ModalProps) => {
+  const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -36,7 +41,7 @@ const Modal = ({ open, onClose, className = "", label, children }) => {
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    const onCancel = (event) => {
+    const onCancel = (event: Event) => {
       event.preventDefault();
       onClose();
     };
@@ -46,7 +51,7 @@ const Modal = ({ open, onClose, className = "", label, children }) => {
 
   // Clicks on the backdrop land on the dialog itself, not its children.
   const onBackdropClick = useCallback(
-    (event) => {
+    (event: MouseEvent<HTMLDialogElement>) => {
       if (event.target === ref.current) onClose();
     },
     [onClose],

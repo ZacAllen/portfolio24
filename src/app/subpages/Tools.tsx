@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import { motion, useAnimate } from "motion/react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
@@ -26,7 +26,12 @@ import {
   Strapi,
 } from "../../utils/helpers/skillsConfig";
 
-const languages = [
+interface Skill {
+  name: string;
+  url: StaticImageData;
+}
+
+const languages: Skill[] = [
   { name: "JavaScript", url: JavaScript },
   { name: "TypeScript", url: TypeScript },
   { name: "HTML5", url: HTML5 },
@@ -36,7 +41,7 @@ const languages = [
   { name: "p5js", url: p5js },
 ];
 
-const tools = [
+const tools: Skill[] = [
   { name: "git", url: Git },
   { name: "React", url: ReactImg },
   { name: "NextJS", url: NextJS },
@@ -57,7 +62,15 @@ const slideText = "mt-4 font-body text-base text-fg md:text-2xl";
  * as a static list. The languages and tools blocks were previously duplicated
  * in full, including four copies of the scale-out/swap/scale-in sequence.
  */
-const ToolSection = ({ label, items, desktopSlides, reverse = false }) => {
+interface ToolSectionProps {
+  label: string;
+  items: Skill[];
+  /** slidesPerView at md and up. */
+  desktopSlides: number;
+  reverse?: boolean;
+}
+
+const ToolSection = ({ label, items, desktopSlides, reverse = false }: ToolSectionProps) => {
   const [scope, animate] = useAnimate();
   const [showSlider, setShowSlider] = useState(true);
 

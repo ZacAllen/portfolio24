@@ -67,7 +67,7 @@ const Landing = () => {
           </div>
         </div>
 
-        <div className="flex min-h-[500px] justify-center lg:col-span-3 lg:min-h-0">
+        <div className="flex min-h-125 justify-center lg:col-span-3 lg:min-h-0">
           <RotatingCard
             frontCardComponent={cardFront}
             backCardComponent={cardBack}

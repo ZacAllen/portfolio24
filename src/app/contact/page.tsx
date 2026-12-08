@@ -16,7 +16,7 @@ const socials = [
 ];
 
 const Contact = () => {
-  const form = useRef();
+  const form = useRef<HTMLFormElement>(null);
 
   return (
     <div className="mx-auto mb-16 h-auto w-full max-w-4xl px-4 sm:px-6 md:mb-0 md:h-screen lg:px-8">

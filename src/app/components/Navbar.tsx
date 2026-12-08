@@ -7,7 +7,7 @@ import clsx from "clsx";
 import { AnimatePresence, motion, useAnimate } from "motion/react";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import ResumeModal, { RESUME_URL } from "./ResumeModal";
-import { useThemeMode } from "@/lib/theme-context";
+import { useThemeMode, type ThemeMode } from "@/lib/theme-context";
 import logo from "../../../public/assets/img/logolight.png";
 import logoDark from "../../../public/assets/img/logodark.png";
 
@@ -23,7 +23,7 @@ const mobileLink = "mt-4 font-body text-2xl text-fg";
 const divider = "border-t border-fg/20";
 
 /** Both logos render; CSS picks one, so there is no swap on hydration. */
-const Logo = ({ size }) => (
+const Logo = ({ size }: { size: number }) => (
   <>
     <Image src={logoDark} width={size} height={size} alt="Zach Allen logo" className="hidden dark:block" />
     <Image src={logo} width={size} height={size} alt="Zach Allen logo" className="dark:hidden" />
@@ -50,7 +50,7 @@ const Navbar = () => {
     theme.toggleTheme();
   };
 
-  const selectTheme = (next) => {
+  const selectTheme = (next: ThemeMode) => {
     if (theme.mode !== next) theme.setTheme(next);
   };
 

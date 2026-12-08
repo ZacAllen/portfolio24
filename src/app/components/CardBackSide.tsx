@@ -7,7 +7,12 @@ import logoDark from "../../../public/assets/img/logolight.png";
  * positions it over the front face — so it no longer needs measured
  * width/height props.
  */
-const CardBackSide = ({ title, subtitle }) => {
+interface CardBackSideProps {
+  title: string;
+  subtitle: string;
+}
+
+const CardBackSide = ({ title, subtitle }: CardBackSideProps) => {
   const isShortTitle = title.length < 6;
 
   return (

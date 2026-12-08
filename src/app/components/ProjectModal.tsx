@@ -7,7 +7,14 @@ import { ExternalLink } from "lucide-react";
 import { projects } from "@/utils/helpers/projectsConfig";
 import Modal from "./Modal";
 
-const ProjectModal = ({ open, setOpen, projectName }) => {
+interface ProjectModalProps {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  /** Name of the project to show; matched against projectsConfig. */
+  projectName: string;
+}
+
+const ProjectModal = ({ open, setOpen, projectName }: ProjectModalProps) => {
   const [isLoading, setLoading] = useState(true);
 
   // Derived, not stored. This was previously copied into state by an effect,
@@ -24,7 +31,7 @@ const ProjectModal = ({ open, setOpen, projectName }) => {
   const links = [
     { href: project.projectLink, text: "View Project" },
     { href: project.githubLink, text: "View on Github" },
-  ].filter((link) => link.href);
+  ].filter((link): link is { href: string; text: string } => Boolean(link.href));
 
   return (
     <Modal open={open} onClose={closeModal} label={`${project.name} details`}>

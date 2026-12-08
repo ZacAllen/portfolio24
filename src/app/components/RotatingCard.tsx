@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { motion } from "motion/react";
 
 /**
@@ -10,13 +11,22 @@ import { motion } from "motion/react";
  * ResizeObserver in Landing, which used to measure the front card and feed
  * width/height into the back as props.
  */
+interface RotatingCardProps {
+  /** Pool the back face draws a random title/subtitle from on each flip. */
+  cardBackText: { title: string; subtitle: string }[];
+  setCardBackTitle: (title: string) => void;
+  setCardBackSubtitle: (subtitle: string) => void;
+  frontCardComponent: ReactNode;
+  backCardComponent: ReactNode;
+}
+
 const RotatingCard = ({
   cardBackText,
   setCardBackTitle,
   setCardBackSubtitle,
   frontCardComponent,
   backCardComponent,
-}) => {
+}: RotatingCardProps) => {
   return (
     <motion.div
       animate={{ rotateY: [0, 180, 180, 0] }}

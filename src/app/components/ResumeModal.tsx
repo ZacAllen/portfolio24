@@ -15,7 +15,12 @@ export const RESUME_URL = "/assets/docs/ZAllenResume.pdf";
  * Replaces react-pdf, which pulled its worker from unpkg at runtime on every
  * open and had to be version-matched against the installed pdfjs.
  */
-const ResumeModal = ({ open, setOpen }) => (
+interface ResumeModalProps {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+}
+
+const ResumeModal = ({ open, setOpen }: ResumeModalProps) => (
   <Modal open={open} onClose={() => setOpen(false)} label="Résumé" className="rounded-xl bg-white p-4 pb-16">
     <iframe src={RESUME_URL} title="Zach Allen résumé" className="h-[80vh] w-[min(90vw,46rem)] border-0" />
     <a

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import clsx from "clsx";
 import { CircleUserRound } from "lucide-react";
 import { useIsMobile } from "@/lib/viewport-context";
@@ -11,20 +11,26 @@ import { useIsMobile } from "@/lib/viewport-context";
  * The card is internally always "light" — black frame, cream text panel —
  * regardless of the site theme, so its text colors are set explicitly rather
  * than inherited from `--fg`.
- *
- * @param {object} props
- * @param {string} [props.id] - id attribute for the card wrapper
- * @param {string} props.title
- * @param {string} props.image - absolute public path to the card art
- * @param {string} props.type - type/category line
- * @param {string} props.description
- * @param {string} [props.flavorText]
- * @param {string} props.background - CSS background for the card frame
- * @param {Array<import("next/image").StaticImageData>} props.footerIcons
- * @param {string} props.footerText
- * @param {boolean} [props.isGroup] - card is part of the fanned hand
- * @param {(title: string) => void} [props.setCurrentCard]
  */
+export interface MCardProps {
+  /** id attribute for the card wrapper. */
+  id?: string;
+  title: string;
+  /** Absolute public path to the card art. */
+  image: string;
+  /** Type/category line. */
+  type: string;
+  description: string;
+  flavorText?: string;
+  /** CSS `background` value for the card frame. */
+  background: string;
+  footerIcons: StaticImageData[];
+  footerText: string;
+  /** Card is part of the fanned hand. */
+  isGroup?: boolean;
+  setCurrentCard?: (title: string) => void;
+}
+
 const MCard = ({
   id,
   title,
@@ -37,7 +43,7 @@ const MCard = ({
   footerText,
   isGroup,
   setCurrentCard,
-}) => {
+}: MCardProps) => {
   const isMobile = useIsMobile();
 
   const setCurrentMobile = () => {

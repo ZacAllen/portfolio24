@@ -1,4 +1,24 @@
-export const projects = [
+export interface Project {
+  name: string;
+  subtitle?: string;
+  /** Absolute public path to the card art. */
+  image: string;
+  /** Absolute public path to the modal screenshot. */
+  fullImage: string;
+  typeline: string;
+  /** Comma-separated; split into chips by ProjectModal. */
+  fullTypeline: string;
+  /** CSS `background` value for the card frame and modal. */
+  backgroundColor: string;
+  shortDesc: string;
+  description: string;
+  footerText: string;
+  /** `false` when there is no link to show. */
+  projectLink: string | false;
+  githubLink: string | false;
+}
+
+export const projects: Project[] = [
   {
     name: "Sveltedex",
     subtitle: "Pokemon Encyclopedia",
