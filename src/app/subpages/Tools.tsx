@@ -11,6 +11,8 @@ import {
   Claude,
   Codex,
   CodexDark,
+  Copilot,
+  CopilotDark,
   CSS3,
   Gatsby,
   Git,
@@ -25,11 +27,13 @@ import {
   p5js,
   Processing,
   ReactImg,
+  Segment,
   Strapi,
   Svelte,
   T3Code,
   T3CodeDark,
   Tailwind,
+  Twilio,
   TypeScript,
 } from "../../utils/helpers/skillsConfig";
 
@@ -54,6 +58,10 @@ const tools: Skill[] = [
   { name: "git", url: Git },
   { name: "React", url: ReactImg },
   { name: "NextJS", url: NextJS },
+  { name: "Claude", url: Claude },
+  { name: "GPT Codex", url: Codex, darkUrl: CodexDark },
+  { name: "GitHub Copilot", url: Copilot, darkUrl: CopilotDark },
+  { name: "T3 Code", url: T3Code, darkUrl: T3CodeDark },
   { name: "Node", url: Node },
   { name: "Svelte", url: Svelte },
   { name: "TailwindCSS", url: Tailwind },
@@ -63,9 +71,8 @@ const tools: Skill[] = [
   { name: "Growthbook", url: Growthbook },
   { name: "Strapi", url: Strapi },
   { name: "Amplitude", url: Amplitude },
-  { name: "Claude", url: Claude },
-  { name: "GPT Codex", url: Codex, darkUrl: CodexDark },
-  { name: "T3 Code", url: T3Code, darkUrl: T3CodeDark },
+  { name: "Segment", url: Segment },
+  { name: "Twilio", url: Twilio },
 ];
 
 /**
