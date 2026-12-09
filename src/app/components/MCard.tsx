@@ -55,7 +55,7 @@ const MCard = ({
       <div
         className={clsx(
           "aspect-8/13 max-w-[345px] rounded-[10px] bg-black p-[10px]",
-          isGroup ? "max-h-[450px] min-w-[240px] max-md:max-h-[392px]" : "max-h-[511px] min-h-[480px] min-w-[300px]",
+          isGroup ? "max-h-[450px] min-w-[268px] max-md:max-h-[392px]" : "max-h-[511px] min-h-[480px] min-w-[300px]",
         )}
       >
         <div className={clsx("rounded-[10px] p-[5px]", bgClass)}>

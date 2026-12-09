@@ -1,34 +1,43 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
+import clsx from "clsx";
 import Image, { type StaticImageData } from "next/image";
 import { motion, useAnimate } from "motion/react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
 import {
-  JavaScript,
-  Java,
-  Jira,
-  Mui,
-  Node,
-  p5js,
-  Processing,
-  ReactImg,
-  NextJS,
-  Tailwind,
-  TypeScript,
-  Bootstrap,
+  Amplitude,
+  Claude,
+  Codex,
+  CodexDark,
   CSS3,
   Gatsby,
   Git,
   Growthbook,
   HTML5,
+  Java,
+  JavaScript,
+  Jira,
+  Mui,
+  NextJS,
+  Node,
+  p5js,
+  Processing,
+  ReactImg,
   Strapi,
+  Svelte,
+  T3Code,
+  T3CodeDark,
+  Tailwind,
+  TypeScript,
 } from "../../utils/helpers/skillsConfig";
 
 interface Skill {
   name: string;
   url: StaticImageData;
+  /** Variant for dark mode, for single-colour logos that vanish on it. */
+  darkUrl?: StaticImageData;
 }
 
 const languages: Skill[] = [
@@ -46,14 +55,40 @@ const tools: Skill[] = [
   { name: "React", url: ReactImg },
   { name: "NextJS", url: NextJS },
   { name: "Node", url: Node },
+  { name: "Svelte", url: Svelte },
   { name: "TailwindCSS", url: Tailwind },
-  { name: "Bootstrap", url: Bootstrap },
   { name: "Gatsby", url: Gatsby },
   { name: "Material UI", url: Mui },
   { name: "Jira", url: Jira },
   { name: "Growthbook", url: Growthbook },
   { name: "Strapi", url: Strapi },
+  { name: "Amplitude", url: Amplitude },
+  { name: "Claude", url: Claude },
+  { name: "GPT Codex", url: Codex, darkUrl: CodexDark },
+  { name: "T3 Code", url: T3Code, darkUrl: T3CodeDark },
 ];
+
+/**
+ * Both variants render and CSS picks one, as with the navbar logo, so there
+ * is no swap on hydration.
+ */
+const SkillLogo = ({
+  skill,
+  alt,
+  className,
+  ...sizing
+}: { skill: Skill; alt: string; className?: string } & Pick<
+  ComponentProps<typeof Image>,
+  "width" | "height" | "style"
+>) =>
+  skill.darkUrl ? (
+    <>
+      <Image src={skill.url} alt={alt} className={clsx(className, "dark:hidden")} {...sizing} />
+      <Image src={skill.darkUrl} alt={alt} className={clsx(className, "hidden dark:block")} {...sizing} />
+    </>
+  ) : (
+    <Image src={skill.url} alt={alt} className={className} {...sizing} />
+  );
 
 const slideText = "mt-4 font-body text-base text-fg md:text-2xl";
 
@@ -115,8 +150,8 @@ const ToolSection = ({ label, items, desktopSlides, reverse = false }: ToolSecti
             >
               {items.map((item) => (
                 <SwiperSlide key={item.name} className="flex! flex-col items-center justify-center">
-                  <Image
-                    src={item.url}
+                  <SkillLogo
+                    skill={item}
                     height={0}
                     width={0}
                     alt={item.name}
@@ -131,7 +166,7 @@ const ToolSection = ({ label, items, desktopSlides, reverse = false }: ToolSecti
               {items.map((item) => (
                 <div className="col-span-4 my-1 grid grid-cols-subgrid" key={item.name}>
                   <div className="flex items-center">
-                    <Image width={50} src={item.url} alt="" />
+                    <SkillLogo skill={item} width={50} alt="" />
                   </div>
                   <div className="ml-4 lg:ml-0">
                     <p className={slideText}>{item.name}</p>
