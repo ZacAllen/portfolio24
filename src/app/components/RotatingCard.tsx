@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 
 /**
  * Flips between two faces on a timer.
@@ -27,9 +27,17 @@ const RotatingCard = ({
   frontCardComponent,
   backCardComponent,
 }: RotatingCardProps) => {
+  /*
+   * Under prefers-reduced-motion the card simply rests on its front face.
+   * MotionConfig's reducedMotion="user" would only make each flip instant,
+   * which is worse: an abrupt face swap every 14 seconds. Only the animate
+   * prop changes, never the markup, so this can't cause a hydration mismatch.
+   */
+  const reduceMotion = useReducedMotion();
+
   return (
     <motion.div
-      animate={{ rotateY: [0, 180, 180, 0] }}
+      animate={reduceMotion ? { rotateY: 0 } : { rotateY: [0, 180, 180, 0] }}
       transition={{
         duration: 4,
         repeat: Infinity,

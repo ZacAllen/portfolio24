@@ -3,7 +3,7 @@
 import { useState, type ComponentProps } from "react";
 import clsx from "clsx";
 import Image, { type StaticImageData } from "next/image";
-import { motion, useAnimate } from "motion/react";
+import { motion, useAnimate, useReducedMotion } from "motion/react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
 import {
@@ -115,6 +115,7 @@ interface ToolSectionProps {
 const ToolSection = ({ label, items, desktopSlides, reverse = false }: ToolSectionProps) => {
   const [scope, animate] = useAnimate();
   const [showSlider, setShowSlider] = useState(true);
+  const reduceMotion = useReducedMotion();
 
   const toggleView = () => {
     animate(scope.current, { scale: 0 }, { duration: 0.2 });
@@ -141,17 +142,18 @@ const ToolSection = ({ label, items, desktopSlides, reverse = false }: ToolSecti
         <motion.div ref={scope}>
           {showSlider ? (
             <Swiper
+              // Swiper reads `autoplay` once at init, so remount when the
+              // preference resolves rather than relying on a live update.
+              key={reduceMotion ? "static" : "autoplay"}
               className="swiper-transition mask-[linear-gradient(90deg,transparent_1%,black_5%,black_95%,transparent_99%)]"
               freeMode
               direction="horizontal"
               modules={[Autoplay]}
               // Swiper's own breakpoints, so this no longer needs a JS media query.
               breakpoints={{ 0: { slidesPerView: 3 }, 768: { slidesPerView: desktopSlides } }}
-              autoplay={{
-                delay: 0,
-                reverseDirection: reverse,
-                disableOnInteraction: false, //! Revisit for prefers-reduced-motion in Phase 5
-              }}
+              // Off under prefers-reduced-motion: the strip stays swipeable but
+              // never moves on its own.
+              autoplay={reduceMotion ? false : { delay: 0, reverseDirection: reverse, disableOnInteraction: false }}
               speed={1800}
               loop
             >
@@ -161,7 +163,8 @@ const ToolSection = ({ label, items, desktopSlides, reverse = false }: ToolSecti
                     skill={item}
                     height={0}
                     width={0}
-                    alt={item.name}
+                    // Decorative in both views: the name is printed right below.
+                    alt=""
                     style={{ maxWidth: "80%", maxHeight: "75px", width: "auto" }}
                   />
                   <p className={slideText}>{item.name}</p>

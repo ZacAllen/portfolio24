@@ -4,7 +4,7 @@
 @import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css" layer(utilities);
 
-/* Theme is a class on <html>, applied pre-paint by the script in layout.jsx. */
+/* Theme is a class on <html>, applied pre-paint by the script in layout.tsx. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
@@ -69,8 +69,10 @@ body {
   overflow-x: hidden;
 }
 
-html {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
