@@ -478,7 +478,7 @@ Small behavior-adjacent changes made during typing:
 ### Still open
 
 - **Merge to `master`** after checking the deploy preview. Until then none of Phases 0–4 is in production.
-- **Suspected defect, not yet verified in a browser:** every `backgroundColor` in `projectsConfig.ts`, and `myCardBg` in `Landing.tsx`, ends in a stray `;` (`"linear-gradient(...);"`). In server-rendered HTML that is harmless, because the browser parses the `style` attribute as declarations. But when React sets a style on the client it assigns through the CSSOM, which rejects the whole value. So the gradient would likely be **missing whenever these render client-side**: `ProjectModal` always (it mounts on click), and `MCard` after client-side navigation back to `/`. Fix: drop the semicolons. It is listed here rather than fixed because no browser check has been done.
+- ~~**Suspected defect, not yet verified in a browser:**~~ **Resolved in `3918bfc`**, which moved card backgrounds to Tailwind classes (`bgClass`). Original note: every `backgroundColor` in `projectsConfig.ts`, and `myCardBg` in `Landing.tsx`, ends in a stray `;` (`"linear-gradient(...);"`). In server-rendered HTML that is harmless, because the browser parses the `style` attribute as declarations. But when React sets a style on the client it assigns through the CSSOM, which rejects the whole value. So the gradient would likely be **missing whenever these render client-side**: `ProjectModal` always (it mounts on click), and `MCard` after client-side navigation back to `/`. Fix: drop the semicolons. It is listed here rather than fixed because no browser check has been done.
 - **TypeScript 7 retry**, pending typescript-eslint support ([#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940)). The codebase is now actually typed, so the speedup would now apply to real checking.
 
 ---
@@ -520,6 +520,47 @@ The landing page advertises "accessible sites worth sharing," so this should be 
 - ⬜ `prefers-reduced-motion` for the infinite Swiper autoplay and the perpetual `RotatingCard` flip. A `disableOnInteraction: false` comment in `Tools` flags this. Motion's `useReducedMotion()` hook covers the Motion-driven cases in one line each; Swiper's autoplay needs an explicit `enabled` check.
 - ⬜ Skip-to-content link.
 
+### Phase 5 outcome — ✅ complete (pending two dashboard steps)
+
+All three sections landed. Lint 0, `tsc` clean, Prettier clean, build 0, and **every route is still `○` static**, including `/contact` with its server action and the generated images.
+
+#### ⚠ Before merging: deploy configuration
+
+The form sends nothing until these are done:
+
+1. **EmailJS dashboard** → Account → Security → enable **"Allow EmailJS API for non-browser applications"**, and create a **private key**.
+2. **Netlify** → Site configuration → Environment variables. Replace the three `NEXT_PUBLIC_*` variables with the server-only names in [.env.example](../.env.example): `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY` (same value as the old `NEXT_PUBLIC_EMAIL_JS_USER_ID`), and `EMAILJS_PRIVATE_KEY`.
+
+If either is missing the form fails gracefully: the visitor sees an inline "couldn't be sent, reach me on LinkedIn" message, the input is preserved, and the server log says `Contact form: EmailJS environment variables are not set.`
+
+#### 5.2 Contact form
+
+- **Server action** ([contact/actions.ts](../src/app/contact/actions.ts)) posts to EmailJS's REST endpoint with the private key as `accessToken`. Same service and template, and the field names match the template variables, so nothing changes in EmailJS beyond the two settings above.
+- **One Zod schema** ([lib/contact-schema.ts](../src/lib/contact-schema.ts)) runs on submit in the browser, for instant errors without a round trip, and again in the action, which is the check that matters.
+- **Inline errors** with `aria-invalid` / `aria-describedby`, focus moved to the first invalid field, and `role="alert"` / `role="status"` for the form-level message. `useFormStatus` disables the button and shows "Sending…".
+- **Honeypot** (`company`, off-screen rather than `display:none`). A filled honeypot gets a fake success and nothing is sent, so a bot gets no signal to adapt to.
+- **Removed:** `sweetalert2`, `@emailjs/browser`, `create-env.js`, the `node ./create-env.js &&` build prefix in `netlify.toml`, and `src/utils/helpers/contact.ts`. **Added:** `zod`.
+- **`/contact` is now a server component**, which is what allows its route metadata. The form is the only client island, and the fade-in uses `motion/react-client`.
+
+Verified against `npm start` with no-JavaScript form POSTs, so the progressive-enhancement path is covered too. Invalid input → three inline errors, three `aria-invalid`, input preserved. Honeypot filled → "Message sent!", nothing sent. Valid input with no keys → error alert, input preserved, server log line as above. No EmailJS identifiers appear anywhere in `.next/static`. **Not yet tested:** a real send (needs the keys) and the JS-on client-validation path (needs a browser). Both belong in Phase 6's Playwright suite.
+
+> **Testing gotcha:** to replay a server action with `curl`, scrape the form's hidden `$ACTION_*` inputs and send them back as `--form-string` fields. On Windows, strip `\r` from anything a script wrote: a trailing CR on `$ACTION_KEY` makes React ignore the returned form state, so the page renders without errors and looks like a bug in the form.
+
+#### 5.1 Metadata
+
+- `metadataBase` (`https://www.zachsallen.com`, the canonical host), a title template (`%s | Zach Allen`), canonical URLs, `openGraph`, `twitter`, and a `viewport` export with per-scheme `themeColor` and `colorScheme`. Shared values live in [lib/site.ts](../src/lib/site.ts).
+- [opengraph-image.tsx](../src/app/opengraph-image.tsx) renders a 1200×630 card from the dark palette and `logodark.png` at build time. It uses Satori's default font, because `next/font` emits woff2 (which Satori can't read) and fetching TTFs at build would make the build network-dependent. Known cosmetic flaw: Satori leaves a slight gap before the comma after "performant".
+- `icon.png` (the existing `favicon.png`) plus a generated 180×180 `apple-icon` on an opaque deep background, since iOS blackens transparency. `favicon.ico` is kept.
+- `sitemap.xml` (`/`, `/contact`) and `robots.txt`.
+
+**Gotcha, found by checking the output:** Next does not merge `openGraph` / `twitter` between layout and page. Without its own, `/contact` previewed as the home page (home title, `og:url` of `/`). Setting them fixed that but **also dropped the inherited OG image**. `app/contact/opengraph-image.tsx` now re-exports the root card. `BASE_OPEN_GRAPH` in `site.ts` holds the fields every route must restate.
+
+#### 5.3 Accessibility
+
+- **Skip link** as the first focusable element, targeting `<main id="main" tabIndex={-1}>` so focus moves, not just scroll.
+- **Reduced motion:** `<MotionConfig reducedMotion="user">` in the root layout makes every Motion transform jump to its end state. `RotatingCard` additionally checks `useReducedMotion()` and rests on its front face, because an instant flip every 14 s would be worse than a smooth one. The Swiper marquees turn `autoplay` off, keyed to remount, since Swiper reads `autoplay` only at init. `scroll-behavior: smooth` is wrapped in `prefers-reduced-motion: no-preference`.
+- **Tool icons are `alt=""` in both views**, because the name is printed beside them and a screen reader would otherwise say each name twice.
+
 ---
 
 ## Phase 6 — Tests and CI
@@ -551,7 +592,7 @@ Currently zero of both — worth fixing on a repo that is itself a work sample.
 | 5 — Polish         | metadata, form, a11y                             | low                             |
 | 6 — Quality        | Playwright, CI                                   | none                            |
 
-**Status (2026-12-07):** Phases 0–4 done and the post-Phase-4 gaps resolved, except the merge to `master`. Phase 5 is partially done (5.3 mostly; 5.1 and 5.2 not started). Phase 6 is not started.
+**Status (2026-12-09):** Phases 0–5 done. Before merging to `master`, the EmailJS and Netlify settings in the Phase 5 outcome must be updated, or the contact form will fail (gracefully). Phase 6 is not started.
 
 Phase 2 is the one to pace. Everything before it is preparation that makes it mechanical; everything after it is comparatively cheap.
 
