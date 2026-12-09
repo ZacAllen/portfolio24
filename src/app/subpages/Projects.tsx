@@ -135,7 +135,7 @@ const Projects = () => {
                       hidden: { x: "-50%", y: "0%" },
                       shown: { x, y },
                     }}
-                    transition={{ duration: 0.2, }}
+                    transition={{ duration: 0.2 }}
                     whileHover={{ scale: 1.1 }}
                   >
                     {renderCard(proj)}
