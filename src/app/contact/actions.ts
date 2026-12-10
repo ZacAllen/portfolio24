@@ -2,7 +2,12 @@
 
 import { HONEYPOT_FIELD, readContactForm, validateContact, type ContactState } from "@/lib/contact-schema";
 
-const EMAILJS_ENDPOINT = "https://api.emailjs.com/api/v1.0/email/send";
+/*
+ * Overridable so the e2e suite can point the action at a local mock (see
+ * e2e/mock-emailjs.mjs) and exercise the full send path without sending mail.
+ * Read per request, not at module load, so it follows the runtime env.
+ */
+const emailjsEndpoint = () => process.env.EMAILJS_ENDPOINT || "https://api.emailjs.com/api/v1.0/email/send";
 
 const SEND_FAILED = "Sorry, your message couldn't be sent right now. Please try again later, or reach me on LinkedIn.";
 
@@ -33,7 +38,7 @@ export async function sendContact(_prev: ContactState, formData: FormData): Prom
   }
 
   try {
-    const response = await fetch(EMAILJS_ENDPOINT, {
+    const response = await fetch(emailjsEndpoint(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

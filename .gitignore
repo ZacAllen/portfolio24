@@ -43,3 +43,12 @@ next-env.d.ts
 
 # agent tooling
 .omc/
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# lighthouse ci
+/.lighthouseci/
