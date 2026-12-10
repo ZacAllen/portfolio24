@@ -15,6 +15,12 @@ import { useIsMobile } from "@/lib/viewport-context";
 export interface MCardProps {
   /** id attribute for the card wrapper. */
   id?: string;
+  /**
+   * Load the card art eagerly at high priority. Only for a card that is the
+   * page's largest above-the-fold element (the landing card): it was lazy by
+   * default, which cost ~0.8 s of LCP.
+   */
+  priority?: boolean;
   title: string;
   /** Absolute public path to the card art. */
   image: string;
@@ -33,6 +39,7 @@ export interface MCardProps {
 
 const MCard = ({
   id,
+  priority = false,
   title,
   image,
   type,
@@ -71,7 +78,15 @@ const MCard = ({
               isGroup ? "h-[194px] max-xl:h-[124px]" : "h-[194px]",
             )}
           >
-            <Image src={image} alt="" fill sizes="(max-width: 768px) 90vw, 345px" className="object-cover" />
+            <Image
+              src={image}
+              alt=""
+              fill
+              sizes="(max-width: 768px) 90vw, 345px"
+              className="object-cover"
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : "auto"}
+            />
           </div>
 
           {/* Type line */}

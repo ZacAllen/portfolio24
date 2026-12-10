@@ -24,6 +24,19 @@
   --color-cream: #e6f0e5; /* accent.light */
   --color-clay: #9e743a; /* accent.complement */
 
+  /*
+   * Text-safe variants of the three accents: same hue, lightness adjusted to
+   * clear WCAG AA (4.5:1) on the inverted --fg surface. `-on-dark` sits on
+   * deep (light mode's pill), `-on-light` on pale (dark mode's). The base
+   * accents measured 2.3-4.4:1 there; caught by the axe e2e check.
+   */
+  --color-clay-on-dark: #ba8944;
+  --color-clay-on-light: #77572c;
+  --color-brand-on-dark: #569ac0;
+  --color-brand-on-light: #306380;
+  --color-jade-on-dark: #3ba285;
+  --color-jade-on-light: #266855;
+
   --font-display: var(--ff-display); /* Londrina Solid */
   --font-body: var(--ff-body); /* Jaldi */
   --font-magic: var(--ff-magic); /* Belwe Std Bold */

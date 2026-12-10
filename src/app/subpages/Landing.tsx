@@ -28,6 +28,7 @@ const Landing = () => {
   const cardFront = (
     <MCard
       id="landing-card"
+      priority
       title="Zach Allen"
       image="/assets/img/Me.jpg"
       type="FE Developer - Human Nerd"
@@ -65,8 +66,10 @@ const Landing = () => {
              */}
             <div className="relative left-1/2 my-8 flex w-screen -translate-x-1/2 items-center justify-start bg-fg [filter:drop-shadow(0px_5px_2px_darkgray)] lg:left-auto lg:w-3/4 lg:translate-x-0 lg:rounded-4xl lg:[filter:drop-shadow(8px_8px_1px_darkgray)] dark:[filter:drop-shadow(0px_5px_2px_black)] lg:dark:[filter:drop-shadow(8px_8px_1px_black)]">
               <p className="min-h-20 p-4 font-body text-xl text-fg-inverse">
-                Building <span className="text-clay">smart</span>, <span className="text-brand">performant</span>, &amp;{" "}
-                <span className="text-jade">accessible</span> sites worth sharing on the web.
+                Building <span className="text-clay-on-dark dark:text-clay-on-light">smart</span>,{" "}
+                <span className="text-brand-on-dark dark:text-brand-on-light">performant</span>, &amp;{" "}
+                <span className="text-jade-on-dark dark:text-jade-on-light">accessible</span> sites worth sharing on the
+                web.
               </p>
             </div>
           </div>
