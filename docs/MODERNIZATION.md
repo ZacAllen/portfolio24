@@ -19,7 +19,7 @@ The site deploys from `master`. Do this work on a long-lived `modernize` branch 
 **Definition of done for every phase:**
 
 ```bash
-npm run lint && npx tsc --noEmit && npm run build
+npm run format:check && npm run lint && npm run typecheck && npm run build && npm run test:e2e
 ```
 
 plus a manual pass in both themes at 375px / 768px / 1440px.
@@ -578,6 +578,50 @@ Currently zero of both — worth fixing on a repo that is itself a work sample.
 
 **GitHub Actions** on PR: `lint` → `tsc --noEmit` → `build` → `playwright` → Lighthouse CI with a budget (perf ≥ 95, a11y = 100 — realistic once the site is static again).
 
+### Phase 6 outcome — ✅ complete (performance budget deferred)
+
+The full pipeline runs locally exactly as CI does. Every stage exits 0. **26 e2e tests pass** across a desktop project (Desktop Chrome) and a mobile one (Pixel 7). A `--repeat-each=3` run passed **78/78**, so nothing is flaky. The 4 skips are deliberate: viewport-specific tests skip themselves in the other project.
+
+#### Running it
+
+```bash
+npm run build && npm run test:e2e   # against `next start`, not dev
+npx lhci autorun                    # needs Chrome; locally, CHROME_PATH can point at Playwright's
+```
+
+The suite starts its own production server on **3100** and a mock EmailJS on **3101**. Neither is 1870, so a dev server you left running is never silently reused with the wrong environment (the stale-server trap from Phase 3).
+
+#### What's covered
+
+| Spec                                            | Covers                                                                                                                                                                                                                |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [home.spec.ts](../e2e/home.spec.ts)             | Landing renders; every project from `projectsConfig` present (driven by the config, not a hardcoded 5); modal opens, closes on Escape and on backdrop click; skip link moves focus to `<main>`                        |
+| [navigation.spec.ts](../e2e/navigation.spec.ts) | Desktop toggle flips the theme and survives reload; mobile Dark / Light switch with `aria-pressed`; mobile menu opens, navigates to `/contact`, closes with `aria-expanded` back to false                             |
+| [contact.spec.ts](../e2e/contact.spec.ts)       | Empty submit → three inline errors and focus on the first field; malformed email rejected and not sent; **happy path through the real server action**; send failure reported inline with input kept; honeypot dropped |
+| [a11y.spec.ts](../e2e/a11y.spec.ts)             | axe (WCAG 2.1 A/AA) on `/` and `/contact`, both themes, both viewports: 8 runs                                                                                                                                        |
+
+**The happy path is not mocked in the browser.** The server action really runs. It is pointed at [e2e/mock-emailjs.mjs](../e2e/mock-emailjs.mjs) through a new optional `EMAILJS_ENDPOINT` env var (unset in production → the real EmailJS URL). The test then reads back what the mock received and asserts the service ID, template ID, private key, and the **trimmed** template params. A message containing `[fail]` makes the mock return 400, which drives the failure test. Tests find their own request by a unique token, since both projects share one mock.
+
+#### Found by the suite
+
+- **WCAG contrast failure in the hero tagline**, in both themes. The accent words "smart", "performant", and "accessible" measured 2.3–4.4:1 against the inverted pill (4.5:1 required). Fixed with text-safe variants of each accent, keeping the hue and changing only lightness (`--color-{clay,brand,jade}-on-{dark,light}` in `globals.css`): tints on light mode's deep pill, shades on dark mode's pale one. The base palette tokens are unchanged.
+- **The landing card's photo, the page's LCP element, was lazy-loaded.** `MCard` takes a `priority` prop now (`loading="eager"` + `fetchPriority="high"`; Next 16 deprecated `priority` on `next/image`), set only on the landing card. LCP on `/` went **3.5 s → 2.2 s**.
+
+#### Lighthouse
+
+| Route      | Performance | Accessibility | Best practices | SEO |
+| ---------- | ----------- | ------------- | -------------- | --- |
+| `/`        | 83          | **100**       | 100            | 100 |
+| `/contact` | 88–90       | **100**       | 100            | 100 |
+
+Default mobile emulation (4× CPU throttle), median of 3 runs. Accessibility = 100 is enforced as an **error**. **Performance ≥ 95 is a warning, not a gate.** The plan called it "realistic once the site is static"; measured, it isn't yet. The remaining gap is **Total Blocking Time (400–610 ms)**, almost all in one shared framework chunk (~1.2 s of throttled scripting), not in anything this phase touched. Gating CI on it now would fail every PR for a problem no PR introduced. Promote it to `error` once the bundle work lands; see Deferred.
+
+#### CI
+
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on every PR, on pushes to `master`, and on manual dispatch. The order is format → lint → typecheck → build → Playwright → Lighthouse, so the cheapest checks fail first. One build serves both Playwright and Lighthouse. The Next build cache is restored between runs. The Playwright report is uploaded on failure and the Lighthouse reports always, each kept 14 days. Reports go to the job's artifacts, not LHCI's temporary public storage, so nothing is published. Action versions are the current majors (checkout/setup-node/upload-artifact v7, cache v6), checked against the tags rather than assumed.
+
+**Not yet observed running on GitHub.** It will first run when this branch gets a PR. GitHub-hosted runners are typically slower than a desktop, so expect Lighthouse performance to read a few points lower there. That is one more reason it only warns.
+
 ---
 
 ## Sequencing summary
@@ -592,7 +636,7 @@ Currently zero of both — worth fixing on a repo that is itself a work sample.
 | 5 — Polish         | metadata, form, a11y                             | low                             |
 | 6 — Quality        | Playwright, CI                                   | none                            |
 
-**Status (2026-12-09):** Phases 0–5 done. Before merging to `master`, the EmailJS and Netlify settings in the Phase 5 outcome must be updated, or the contact form will fail (gracefully). Phase 6 is not started.
+**Status (2026-12-10):** Phases 0–6 done. Before merging to `master`, the EmailJS and Netlify settings in the Phase 5 outcome must be updated, or the contact form will fail (gracefully). The one open target is Lighthouse performance ≥ 95 (currently 83–90, warning only); see Deferred.
 
 Phase 2 is the one to pace. Everything before it is preparation that makes it mechanical; everything after it is comparatively cheap.
 
@@ -603,3 +647,4 @@ Deliberately out of scope, worth revisiting later:
 - **CMS for `projectsConfig.js`** — a hardcoded array is fine at five projects.
 - **View Transitions API** for route changes — nice, but stabilize first.
 - **`next/dynamic` for Swiper** — measure after Phase 2; MUI removal may make it unnecessary.
+- **Performance to ≥ 95, then gate on it.** The remaining cost is Total Blocking Time from JavaScript execution. Start with `npx next build --experimental-analyze` to see what is in the ~1.2 s chunk, then the usual levers: lazy-load Swiper (which is below the fold on both layouts), check what Motion pulls in, and defer anything not needed for first paint. When the median is reliably ≥ 95, flip `categories:performance` in `lighthouserc.json` from `warn` to `error`.
