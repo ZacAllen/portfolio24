@@ -87,7 +87,7 @@ export const projects: Project[] = [
   },
   {
     name: "Copycat",
-    image: "/assets/img/copycat.png",
+    image: "/assets/img/copycat_new.png",
     fullImage: "/assets/img/copycat-full.png",
     typeline: "Expo, React Native",
     fullTypeline: "Expo, React Native",
