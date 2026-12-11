@@ -1,43 +1,133 @@
-@import "tailwindcss/base";
+@layer theme, base, components, utilities;
 
-@import "tailwindcss/components";
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
 
-@import "tailwindcss/utilities";
+/* Theme is a class on <html>, applied pre-paint by the script in layout.tsx. */
+@custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  --foreground-rgb: 0, 0, 0;
+/*
+ * Palette — ported 1:1 from the MUI theme in src/theme.js. Same hex values,
+ * renamed from role ("primary.middle") to identity ("mid") so they stop being
+ * tied to MUI's palette shape. `jade` rather than `teal` to avoid reading as a
+ * collision with Tailwind's built-in teal-* scale.
+ */
+@theme {
+  --color-brand: #3b7a9e; /* primary.main */
+  --color-deep: #152c38; /* primary.dark, text.dark */
+  --color-mid: #375668; /* primary.middle */
+  --color-pale: #d9d9d9; /* primary.light, text.light */
+  --color-sage: #c4c8bc; /* accent.medium */
+  --color-jade: #3a9e82; /* accent.analogous */
+  --color-mint: #a6c9bf; /* accent.midLight */
+  --color-cream: #e6f0e5; /* accent.light */
+  --color-clay: #9e743a; /* accent.complement */
+
+  /*
+   * Text-safe variants of the three accents: same hue, lightness adjusted to
+   * clear WCAG AA (4.5:1) on the inverted --fg surface. `-on-dark` sits on
+   * deep (light mode's pill), `-on-light` on pale (dark mode's). The base
+   * accents measured 2.3-4.4:1 there; caught by the axe e2e check.
+   */
+  --color-clay-on-dark: #ba8944;
+  --color-clay-on-light: #77572c;
+  --color-brand-on-dark: #569ac0;
+  --color-brand-on-light: #306380;
+  --color-jade-on-dark: #3ba285;
+  --color-jade-on-light: #266855;
+
+  --font-display: var(--ff-display); /* Londrina Solid */
+  --font-body: var(--ff-body); /* Jaldi */
+  --font-magic: var(--ff-magic); /* Belwe Std Bold */
+  --font-magic-sub: var(--ff-magic-sub); /* Eagle Lake */
 }
 
+/*
+ * Semantic tokens. `.dark` sits on <html>, the same element as `:root`, so it
+ * must come second — both selectors have equal specificity and source order
+ * decides. Light is the `:root` default by convention even though the site
+ * ships dark-first.
+ */
+@layer base {
+  :root {
+    --fg: var(--color-deep);
+    /* For text sitting on a --fg-colored surface. */
+    --fg-inverse: var(--color-pale);
+    --surface: linear-gradient(to bottom, var(--color-mint) 2%, var(--color-sage) 30%, var(--color-mint) 95%);
+  }
+
+  .dark {
+    --fg: var(--color-pale);
+    --fg-inverse: var(--color-deep);
+    --surface: linear-gradient(to bottom, var(--color-deep) 2%, var(--color-mid) 50%, var(--color-deep) 100%);
+  }
+}
+
+/*
+ * Page fade-in (`animate-fade-in`). Same curve and length as the Motion fade
+ * it replaces on /contact: 0.3s, Motion's default easeInOut, which is CSS's
+ * ease-in-out. As CSS it starts at first paint instead of after hydration.
+ * Not gated on prefers-reduced-motion, matching MotionConfig's "user" mode,
+ * which still fades opacity.
+ */
+@theme {
+  --animate-fade-in: fade-in 0.3s ease-in-out both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* `inline` so utilities emit `var(--fg)` directly rather than resolving the
+   value once at :root — that is what lets them flip with the theme. */
+@theme inline {
+  --color-fg: var(--fg);
+  --color-fg-inverse: var(--fg-inverse);
+}
+
+/*
+ * Preflight covers margin/padding resets and link styling. What remains here
+ * is app-specific: preventing horizontal overflow and painting the themed
+ * surface.
+ */
 html,
 body {
   max-width: 100vw;
   overflow-x: hidden;
-  margin: 0;
-  padding: 0 !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  /* !! Use MUI theme vars? Possible? */
-  background: linear-gradient(to bottom, #152c38 2%, #375668 50%, #152c38 100%);
+  color: var(--fg);
+  background: var(--surface);
 }
-* {
-  scroll-behavior: smooth;
+
+/* ---- App-specific ---- */
+
+#projects {
+  scroll-margin-top: 10rem;
 }
+
 @media screen and (max-width: 600px) {
   #projects {
     scroll-margin-top: 12rem;
   }
 }
-#projects {
-  scroll-margin-top: 10rem;
-}
 
 .swal2-container {
   padding: 0;
 }
+
 .swal2-html-container {
-  font-family: "Jaldi", sans-serif;
+  font-family: var(--font-body), sans-serif;
   font-weight: 400;
   font-style: normal;
 }
@@ -54,13 +144,18 @@ body {
     transition-timing-function: linear;
   }
 }
+
 .swiper-wrapper {
   -webkit-transition-timing-function: linear;
   -o-transition-timing-function: linear;
   transition-timing-function: linear;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+/* Project carousel (mobile). Previously nested inside a styled() wrapper. */
+.projects-swiper .swiper-pagination {
+  bottom: -10% !important;
+}
+
+.projects-swiper .swiper-pagination-bullet-active {
+  background: var(--color-brand);
 }
