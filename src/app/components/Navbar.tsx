@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import clsx from "clsx";
-import { AnimatePresence, motion, useAnimate } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import ResumeModal, { RESUME_URL } from "./ResumeModal";
 import { useThemeMode, type ThemeMode } from "@/lib/theme-context";
@@ -46,15 +46,18 @@ const Logo = ({ size }: { size: number }) => (
  */
 const Navbar = () => {
   const theme = useThemeMode();
-  const [scope, animate] = useAnimate();
-  const [logoScope, animateLogo] = useAnimate();
+  /*
+   * Target rotation for the logo and theme button, both of which spin a full
+   * turn on each theme toggle: forward into light, back into dark. Declarative
+   * rather than useAnimate, which would pull Motion's whole imperative
+   * animation engine into the initial bundle (see MotionProvider).
+   */
+  const [spin, setSpin] = useState(0);
   const [isExpanded, setExpanded] = useState(false);
   const [open, setOpen] = useState(false);
 
   const toggleTheme = () => {
-    const degrees = theme.isDark ? 360 : -360;
-    animate(scope.current, { rotate: degrees }, { duration: 0.5 });
-    animateLogo(logoScope.current, { rotate: degrees }, { duration: 0.5 });
+    setSpin(theme.isDark ? 360 : -360);
     theme.toggleTheme();
   };
 
@@ -78,9 +81,14 @@ const Navbar = () => {
           <div className="flex w-full justify-between z-50">
             <div className="flex items-center">
               <Link href="/" aria-label="Home" prefetch className="mr-8">
-                <motion.div ref={logoScope} className="origin-center p-3">
+                <m.div
+                  className="origin-center p-3"
+                  initial={false}
+                  animate={{ rotate: spin }}
+                  transition={{ duration: 0.5 }}
+                >
                   <Logo size={75} />
-                </motion.div>
+                </m.div>
               </Link>
               <Link href="/#projects" prefetch className={navButton}>
                 Projects
@@ -94,7 +102,7 @@ const Navbar = () => {
               <Link href="/contact" prefetch className={navButton}>
                 Contact
               </Link>
-              <motion.div ref={scope} className="mx-8">
+              <m.div className="mx-8" initial={false} animate={{ rotate: spin }} transition={{ duration: 0.5 }}>
                 <button
                   type="button"
                   onClick={toggleTheme}
@@ -107,7 +115,7 @@ const Navbar = () => {
                     <Sun size={36} className="text-pale dark:text-deep" />
                   )}
                 </button>
-              </motion.div>
+              </m.div>
             </div>
           </div>
         </div>
@@ -134,7 +142,7 @@ const Navbar = () => {
 
           <AnimatePresence initial={false}>
             {isExpanded && (
-              <motion.nav
+              <m.nav
                 id="mobile-menu"
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: "auto", opacity: 1 }}
@@ -179,7 +187,7 @@ const Navbar = () => {
                           )}
                         >
                           {active && (
-                            <motion.span
+                            <m.span
                               layoutId="theme-thumb"
                               className="absolute inset-0 rounded-full bg-fg"
                               transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
@@ -190,21 +198,21 @@ const Navbar = () => {
                            * option becomes active, back as it is released.
                            * initial={false} keeps it still on first render.
                            */}
-                          <motion.span
+                          <m.span
                             className="relative flex"
                             initial={false}
                             animate={{ rotate: active ? 360 : 0 }}
                             transition={{ duration: 0.5 }}
                           >
                             <Icon size={18} />
-                          </motion.span>
+                          </m.span>
                           <span className="relative">{label}</span>
                         </button>
                       );
                     })}
                   </div>
                 </div>
-              </motion.nav>
+              </m.nav>
             )}
           </AnimatePresence>
         </div>

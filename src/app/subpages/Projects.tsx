@@ -1,20 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "motion/react";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { EffectCards, Navigation, Pagination, A11y } from "swiper/modules";
-import "swiper/css";
-import "swiper/css/navigation";
-import "swiper/css/pagination";
+import { lazy, Suspense, useState } from "react";
+import { m } from "motion/react";
 import MCard from "../components/MCard";
 import ProjectModal from "../components/ProjectModal";
 import { projects, type Project } from "@/utils/helpers/projectsConfig";
 import { useIsMobile } from "@/lib/viewport-context";
+import { useNearViewport } from "@/lib/use-near-viewport";
 
 import github from "../../../public/assets/img/github.png";
 
 const footerIcons = [github];
+
+/* Mobile only, and deferred until the section nears the viewport. */
+const ProjectsCarousel = lazy(() => import("./ProjectsCarousel"));
 
 /*
  * Resting position of each fanned card, in viewport units.
@@ -36,6 +35,16 @@ const fanLayout = [
   { rotate: -30, x: "-23.96vw", y: "-40.74vh", z: 1 },
 ];
 
+const fanClass = "relative mb-48 z-10 flex w-full items-center justify-center gap-2.5";
+/*
+ * The resting zIndex is inline, and inline styles beat classes, so the hover
+ * override needs `!` (important). It must live on the outer layer: z-index
+ * makes that element its own stacking context, so nothing set on a
+ * descendant can raise the card above its siblings.
+ */
+const fanCardClass = "absolute top-1/2 left-1/2 max-w-[calc(22%-20px)] cursor-pointer hover:z-99!";
+const captionClass = "absolute top-88 font-display text-[2.5rem] text-fg [-webkit-text-stroke:1px_navy]";
+
 const Projects = () => {
   /*
    * The one place that still branches in JS rather than CSS. Swiper measures
@@ -46,8 +55,13 @@ const Projects = () => {
    * SSR renders the desktop branch so the cards are in the static HTML. They
    * ship at opacity 0 via Motion's initial variant, so a mobile client swaps
    * to the carousel before anything is visible.
+   *
+   * The carousel itself waits until the section is near the viewport (it is
+   * well below the fold on a phone). Until then the container holds an empty
+   * box: the fixed-height parent keeps the layout identical either way.
    */
   const isMobile = useIsMobile();
+  const [nearRef, nearViewport] = useNearViewport<HTMLDivElement>();
   const [currentCard, setCurrentCard] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -75,36 +89,18 @@ const Projects = () => {
         Projects
       </h2>
 
-      <div className="flex h-[48rem] max-w-screen items-baseline md:items-center">
+      <div ref={nearRef} className="flex h-[48rem] max-w-screen items-baseline md:items-center">
         {isMobile ? (
           <div className="projects-swiper mt-8 w-full">
-            {/*
-             * Sized to the card (MCard caps at 345px) so slide and card are the
-             * same width; Swiper's own `.swiper { margin: auto }` then centers
-             * it. That stylesheet is unlayered, so it beats Tailwind's layered
-             * utilities: margin classes here are ignored, and overflow needs `!`.
-             *
-             * The nudge targets .swiper-wrapper (the slides) rather than the
-             * Swiper itself, so the pagination, its sibling, stays centered.
-             * Tailwind's translate-x uses the `translate` property, which
-             * composes with any `transform` Swiper writes instead of fighting it.
-             */}
-            <Swiper
-              effect="cards"
-              cardsEffect={{ slideShadows: false }}
-              pagination
-              grabCursor
-              modules={[EffectCards, Navigation, Pagination, A11y]}
-              className="w-full max-w-[345px] overflow-visible! [&_.swiper-wrapper]:translate-x-10"
-            >
-              {projects.map((proj) => (
-                <SwiperSlide key={proj.name}>{renderCard(proj)}</SwiperSlide>
-              ))}
-            </Swiper>
+            {nearViewport && (
+              <Suspense>
+                <ProjectsCarousel projects={projects} renderCard={renderCard} />
+              </Suspense>
+            )}
           </div>
-        ) : (
-          <motion.div
-            className="relative mb-48 z-10 flex w-full items-center justify-center gap-2.5"
+        ) : nearViewport ? (
+          <m.div
+            className={fanClass}
             initial="hidden"
             whileInView="shown"
             /* Replaces useInView + a triggerAnim state flag. */
@@ -113,24 +109,17 @@ const Projects = () => {
             {projects.map((proj, index) => {
               const { rotate, x, y, z } = fanLayout[index];
               return (
-                /*
-                 * The resting zIndex is inline, and inline styles beat
-                 * classes, so the hover override needs `!` (important). It must
-                 * live here on the outer layer: z-index makes this element its
-                 * own stacking context, so nothing set on a descendant can
-                 * raise the card above its siblings.
-                 */
-                <motion.div
+                <m.div
                   key={proj.name}
                   style={{ zIndex: z }}
-                  className="absolute top-1/2 left-1/2 max-w-[calc(22%-20px)] cursor-pointer hover:z-99!"
+                  className={fanCardClass}
                   variants={{
                     hidden: { opacity: 0, rotate: 0 },
                     shown: { opacity: 1, rotate },
                   }}
                   transition={{ duration: 0.5, delay: 0.3 }}
                 >
-                  <motion.div
+                  <m.div
                     variants={{
                       hidden: { x: "-50%", y: "0%" },
                       shown: { x, y },
@@ -139,14 +128,36 @@ const Projects = () => {
                     whileHover={{ scale: 1.1 }}
                   >
                     {renderCard(proj)}
-                  </motion.div>
-                </motion.div>
+                  </m.div>
+                </m.div>
               );
             })}
-            <p className="absolute top-88 font-display text-[2.5rem] text-fg [-webkit-text-stroke:1px_navy]">
-              {currentCard}
-            </p>
-          </motion.div>
+            <p className={captionClass}>{currentCard}</p>
+          </m.div>
+        ) : (
+          /*
+           * The fan before the section nears the viewport: the same elements
+           * as plain divs, frozen in the "hidden" variant's styles (this is
+           * exactly what Motion server-renders for it). The cards are at
+           * opacity 0 either way, so the swap to the animated version is
+           * invisible, and whileInView still plays the fan-out on arrival.
+           *
+           * What it saves is hydrating eleven Motion elements during page
+           * load, which were the bulk of Motion's per-element setup on this
+           * page, and which a phone discards straight away for the carousel.
+           */
+          <div className={fanClass}>
+            {projects.map((proj, index) => (
+              <div
+                key={proj.name}
+                style={{ zIndex: fanLayout[index].z, opacity: 0, transform: "none" }}
+                className={fanCardClass}
+              >
+                <div style={{ transform: "translateX(-50%)" }}>{renderCard(proj)}</div>
+              </div>
+            ))}
+            <p className={captionClass}>{currentCard}</p>
+          </div>
         )}
       </div>
     </>

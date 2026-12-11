@@ -1,17 +1,35 @@
-import { z } from "zod";
+import * as z from "zod/mini";
 
 /**
  * The one definition of a valid contact message. The form runs it on submit
  * for instant inline errors; the server action runs it again, because the
  * client check is a convenience and anything can POST to an action.
  *
+ * Written against zod/mini rather than the chainable `zod` API because it
+ * ships to the browser: full zod is not tree-shakable and was ~390 KB of the
+ * /contact bundle, which alone cost the route several Lighthouse points.
+ * Every message is set explicitly, so mini's lack of a default locale never
+ * shows.
+ *
  * Field names match the EmailJS template variables, so they pass through to
  * the template unchanged.
  */
 export const contactSchema = z.object({
-  from_name: z.string().trim().min(1, "Please enter your name.").max(100, "That name is a little long."),
-  reply_to: z.string().trim().min(1, "Please enter your email.").pipe(z.email("Please enter a valid email address.")),
-  message: z.string().trim().min(1, "Please enter a message.").max(5000, "Please keep it under 5,000 characters."),
+  from_name: z
+    .string()
+    .check(z.trim(), z.minLength(1, "Please enter your name."), z.maxLength(100, "That name is a little long.")),
+  // Piped so an empty field reports "enter your email", not "invalid email".
+  reply_to: z.pipe(
+    z.string().check(z.trim(), z.minLength(1, "Please enter your email.")),
+    z.email("Please enter a valid email address."),
+  ),
+  message: z
+    .string()
+    .check(
+      z.trim(),
+      z.minLength(1, "Please enter a message."),
+      z.maxLength(5000, "Please keep it under 5,000 characters."),
+    ),
 });
 
 export type ContactFields = z.infer<typeof contactSchema>;

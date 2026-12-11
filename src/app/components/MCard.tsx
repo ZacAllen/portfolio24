@@ -82,7 +82,9 @@ const MCard = ({
               src={image}
               alt=""
               fill
-              sizes="(max-width: 768px) 90vw, 345px"
+              // The card is capped at 345px wide at every viewport, so this is
+              // exact; "90vw" on phones fetched a larger variant than needed.
+              sizes="345px"
               className="object-cover"
               loading={priority ? "eager" : "lazy"}
               fetchPriority={priority ? "high" : "auto"}

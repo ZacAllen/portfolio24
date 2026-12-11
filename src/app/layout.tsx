@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { MotionConfig } from "motion/react";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import MotionProvider from "./components/MotionProvider";
 import { ThemeProvider } from "@/lib/theme-context";
 import { ViewportProvider } from "@/lib/viewport-context";
 import { fontVariables } from "@/lib/fonts";
@@ -72,14 +72,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </a>
         <ThemeProvider>
           <ViewportProvider>
-            {/*
-             * "user" makes every Motion animation honor prefers-reduced-motion:
-             * transforms and layout animations jump to their end state, while
-             * opacity still fades. RotatingCard's perpetual flip is a
-             * transform, but it also needs to stop repeating, so it checks
-             * useReducedMotion() itself.
-             */}
-            <MotionConfig reducedMotion="user">
+            <MotionProvider>
               <Navbar />
               {/* Pages own their own max-width; this just sets the shared top offset.
                   tabIndex -1 lets the skip link move focus here, not only scroll. */}
@@ -87,7 +80,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 {children}
               </main>
               <Footer />
-            </MotionConfig>
+            </MotionProvider>
           </ViewportProvider>
         </ThemeProvider>
       </body>

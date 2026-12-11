@@ -23,7 +23,14 @@ const CardBackSide = ({ title, subtitle }: CardBackSideProps) => {
           <div className="flex h-[95%] w-[90%] items-center justify-center outline-1">
             <div className="flex h-[90%] w-[90%] rounded-[50%] bg-[#a26147] outline-1 outline-teal-700">
               <div className="flex h-full w-full flex-col items-center justify-between">
-                <div className="relative mt-[20%] text-[6rem] leading-[1.2]">
+                {/*
+                 * h-24 is the height this block has in Belwe: one line, set by
+                 * the 6rem drop cap's leading-24, for every title. Pinning it
+                 * means that if the font arrives after first paint, the swap
+                 * cannot push the logo and banner below down: in the wider
+                 * fallback font the title wraps and the block would grow.
+                 */}
+                <div className="relative mt-[20%] h-24 text-[6rem] leading-[1.2]">
                   <p
                     className={clsx(
                       "z-2 bg-linear-to-b from-[#3a7373] to-[#51c8c8] bg-clip-text font-magic leading-[1.2] text-transparent [-webkit-text-stroke:1px_#000]",

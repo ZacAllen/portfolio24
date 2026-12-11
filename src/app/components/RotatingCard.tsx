@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { m, useReducedMotion } from "motion/react";
 
 /**
  * Flips between two faces on a timer.
@@ -36,7 +36,7 @@ const RotatingCard = ({
   const reduceMotion = useReducedMotion();
 
   return (
-    <motion.div
+    <m.div
       animate={reduceMotion ? { rotateY: 0 } : { rotateY: [0, 180, 180, 0] }}
       transition={{
         duration: 4,
@@ -60,7 +60,7 @@ const RotatingCard = ({
       <div className="absolute inset-0 backface-hidden transform-[rotateY(180deg)_translateZ(1px)]">
         {backCardComponent}
       </div>
-    </motion.div>
+    </m.div>
   );
 };
 

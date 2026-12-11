@@ -64,6 +64,23 @@
   }
 }
 
+/*
+ * Page fade-in (`animate-fade-in`). Same curve and length as the Motion fade
+ * it replaces on /contact: 0.3s, Motion's default easeInOut, which is CSS's
+ * ease-in-out. As CSS it starts at first paint instead of after hydration.
+ * Not gated on prefers-reduced-motion, matching MotionConfig's "user" mode,
+ * which still fades opacity.
+ */
+@theme {
+  --animate-fade-in: fade-in 0.3s ease-in-out both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
 /* `inline` so utilities emit `var(--fg)` directly rather than resolving the
    value once at :root — that is what lets them flip with the theme. */
 @theme inline {

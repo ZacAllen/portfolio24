@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, type MouseEvent, type ReactNode } from "react";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { X } from "lucide-react";
 
 /**
@@ -65,7 +65,7 @@ const Modal = ({ open, onClose, className = "", label, children }: ModalProps) =
       className="m-auto max-h-none max-w-none overflow-visible bg-transparent p-0 text-fg backdrop:bg-black/60"
     >
       {open && (
-        <motion.div
+        <m.div
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.18, ease: "easeOut" }}
@@ -80,7 +80,7 @@ const Modal = ({ open, onClose, className = "", label, children }: ModalProps) =
           >
             <X size={24} />
           </button>
-        </motion.div>
+        </m.div>
       )}
     </dialog>
   );

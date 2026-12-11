@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, type ComponentProps } from "react";
+import { lazy, Suspense, useState, type ComponentProps, type CSSProperties } from "react";
 import clsx from "clsx";
 import Image, { type StaticImageData } from "next/image";
-import { motion, useAnimate, useReducedMotion } from "motion/react";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay } from "swiper/modules";
+import { m, useReducedMotion } from "motion/react";
+import { useNearViewport } from "@/lib/use-near-viewport";
+import type { MarqueeSlide } from "./ToolsMarquee";
 import {
   Amplitude,
   Claude,
@@ -99,6 +99,38 @@ const SkillLogo = ({
 
 const slideText = "mt-4 font-body text-base text-fg md:text-2xl";
 
+/* Deferred: see ToolsMarquee and the placeholder below. */
+const ToolsMarquee = lazy(() => import("./ToolsMarquee"));
+
+const marqueeClass =
+  "swiper-transition mask-[linear-gradient(90deg,transparent_1%,black_5%,black_95%,transparent_99%)]";
+const marqueeSlideClass = "flex! flex-col items-center justify-center";
+
+/**
+ * Stand-in for the marquee until Swiper loads: the same slides at the same
+ * widths, in a clipped row, reproducing what Swiper's base CSS plus its
+ * inline slide widths produce at rest (first slide at the left edge). The
+ * swap is therefore invisible except that the strip starts moving.
+ *
+ * Also what the server renders, which is an improvement on before: Swiper's
+ * own SSR markup has no slide widths until it initializes, so it briefly
+ * showed one full-width slide.
+ */
+const MarqueePlaceholder = ({ slides, desktopSlides }: { slides: MarqueeSlide[]; desktopSlides: number }) => (
+  <div className={clsx(marqueeClass, "relative z-1 overflow-hidden")}>
+    <div className="relative z-1 box-content flex w-full" style={{ "--per-view": desktopSlides } as CSSProperties}>
+      {slides.map(({ key, content }) => (
+        <div
+          key={key}
+          className="relative flex w-1/3 shrink-0 flex-col items-center justify-center md:w-[calc(100%/var(--per-view))]"
+        >
+          {content}
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
 /**
  * One labelled group of skills, shown either as an auto-scrolling marquee or
  * as a static list. The languages and tools blocks were previously duplicated
@@ -113,15 +145,36 @@ interface ToolSectionProps {
 }
 
 const ToolSection = ({ label, items, desktopSlides, reverse = false }: ToolSectionProps) => {
-  const [scope, animate] = useAnimate();
   const [showSlider, setShowSlider] = useState(true);
+  // Scale out, swap views while hidden, scale back in. Declarative rather
+  // than useAnimate, which pulls in Motion's whole imperative engine.
+  const [shrunk, setShrunk] = useState(false);
   const reduceMotion = useReducedMotion();
+  const [nearRef, nearViewport] = useNearViewport<HTMLDivElement>();
+
+  const slides: MarqueeSlide[] = items.map((item) => ({
+    key: item.name,
+    content: (
+      <>
+        <SkillLogo
+          skill={item}
+          height={0}
+          width={0}
+          // Decorative in both views: the name is printed right below.
+          alt=""
+          style={{ maxWidth: "80%", maxHeight: "75px", width: "auto" }}
+        />
+        <p className={slideText}>{item.name}</p>
+      </>
+    ),
+  }));
+  const placeholder = <MarqueePlaceholder slides={slides} desktopSlides={desktopSlides} />;
 
   const toggleView = () => {
-    animate(scope.current, { scale: 0 }, { duration: 0.2 });
+    setShrunk(true);
     setTimeout(() => {
       setShowSlider((shown) => !shown);
-      animate(scope.current, { scale: 1 }, { duration: 0.2 });
+      setShrunk(false);
     }, 200);
   };
 
@@ -138,39 +191,25 @@ const ToolSection = ({ label, items, desktopSlides, reverse = false }: ToolSecti
         </button>
       </div>
 
-      <div className="relative mb-16">
-        <motion.div ref={scope}>
+      <div ref={nearRef} className="relative mb-16">
+        <m.div initial={false} animate={{ scale: shrunk ? 0 : 1 }} transition={{ duration: 0.2 }}>
           {showSlider ? (
-            <Swiper
-              // Swiper reads `autoplay` once at init, so remount when the
-              // preference resolves rather than relying on a live update.
-              key={reduceMotion ? "static" : "autoplay"}
-              className="swiper-transition mask-[linear-gradient(90deg,transparent_1%,black_5%,black_95%,transparent_99%)]"
-              freeMode
-              direction="horizontal"
-              modules={[Autoplay]}
-              // Swiper's own breakpoints, so this no longer needs a JS media query.
-              breakpoints={{ 0: { slidesPerView: 3 }, 768: { slidesPerView: desktopSlides } }}
-              // Off under prefers-reduced-motion: the strip stays swipeable but
-              // never moves on its own.
-              autoplay={reduceMotion ? false : { delay: 0, reverseDirection: reverse, disableOnInteraction: false }}
-              speed={1800}
-              loop
-            >
-              {items.map((item) => (
-                <SwiperSlide key={item.name} className="flex! flex-col items-center justify-center">
-                  <SkillLogo
-                    skill={item}
-                    height={0}
-                    width={0}
-                    // Decorative in both views: the name is printed right below.
-                    alt=""
-                    style={{ maxWidth: "80%", maxHeight: "75px", width: "auto" }}
-                  />
-                  <p className={slideText}>{item.name}</p>
-                </SwiperSlide>
-              ))}
-            </Swiper>
+            // Swiper only once the strip is about to scroll into view; the
+            // placeholder covers both "not yet" and "chunk still loading".
+            nearViewport ? (
+              <Suspense fallback={placeholder}>
+                <ToolsMarquee
+                  slides={slides}
+                  desktopSlides={desktopSlides}
+                  reverse={reverse}
+                  reduceMotion={!!reduceMotion}
+                  className={marqueeClass}
+                  slideClassName={marqueeSlideClass}
+                />
+              </Suspense>
+            ) : (
+              placeholder
+            )
           ) : (
             <div className="grid w-full grid-cols-8 md:w-[66%]">
               {items.map((item) => (
@@ -185,7 +224,7 @@ const ToolSection = ({ label, items, desktopSlides, reverse = false }: ToolSecti
               ))}
             </div>
           )}
-        </motion.div>
+        </m.div>
       </div>
     </>
   );

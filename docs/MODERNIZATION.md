@@ -578,7 +578,7 @@ Currently zero of both — worth fixing on a repo that is itself a work sample.
 
 **GitHub Actions** on PR: `lint` → `tsc --noEmit` → `build` → `playwright` → Lighthouse CI with a budget (perf ≥ 95, a11y = 100 — realistic once the site is static again).
 
-### Phase 6 outcome — ✅ complete (performance budget deferred)
+### Phase 6 outcome — ✅ complete
 
 The full pipeline runs locally exactly as CI does. Every stage exits 0. **26 e2e tests pass** across a desktop project (Desktop Chrome) and a mobile one (Pixel 7). A `--repeat-each=3` run passed **78/78**, so nothing is flaky. The 4 skips are deliberate: viewport-specific tests skip themselves in the other project.
 
@@ -609,18 +609,40 @@ The suite starts its own production server on **3100** and a mock EmailJS on **3
 
 #### Lighthouse
 
-| Route      | Performance | Accessibility | Best practices | SEO |
-| ---------- | ----------- | ------------- | -------------- | --- |
-| `/`        | 83          | **100**       | 100            | 100 |
-| `/contact` | 88–90       | **100**       | 100            | 100 |
+Default mobile emulation (4× CPU throttle). Both budgets are **errors** now: accessibility = 100 and performance ≥ 95, each on the median run.
 
-Default mobile emulation (4× CPU throttle), median of 3 runs. Accessibility = 100 is enforced as an **error**. **Performance ≥ 95 is a warning, not a gate.** The plan called it "realistic once the site is static"; measured, it isn't yet. The remaining gap is **Total Blocking Time (400–610 ms)**, almost all in one shared framework chunk (~1.2 s of throttled scripting), not in anything this phase touched. Gating CI on it now would fail every PR for a problem no PR introduced. Promote it to `error` once the bundle work lands; see Deferred.
+| Route      | Performance (before → after) | TBT (after) | LCP (after) | CLS | Accessibility | Best practices | SEO |
+| ---------- | ---------------------------- | ----------- | ----------- | --- | ------------- | -------------- | --- |
+| `/`        | 83 → **99**                  | 31–44 ms    | 2.2 s       | 0   | **100**       | 100            | 100 |
+| `/contact` | 88–90 → **100**              | 21–25 ms    | 0.8 s       | 0   | **100**       | 100            | 100 |
+
+"Before" is the figure recorded when this phase first landed, when Total Blocking Time was 400–610 ms. "After" is the median of 5 runs, the same in each of three separate `npx lhci autorun` invocations. Every one exited 0 with the gate set to `error`, and `/contact` scored 100 on all 15 runs. A re-measured baseline on the same machine came out at 93 and 99–100, so the starting point varies with how loaded the host is. To approximate a slower CI runner, the gate was also run at **9× CPU throttle**, more than double the default. It still passed: `/` median 97, `/contact` 99.
+
+The work went into initial JavaScript. **Initial JS on `/` went from 891 KB to 687 KB** (218 KB gzipped). **On `/contact` it went from 1,159 KB to 711 KB** (223 KB gzipped). Each route now has one render-blocking stylesheet instead of two. In order of payoff:
+
+1. **zod → `zod/mini`** ([contact-schema.ts](../src/lib/contact-schema.ts)). Full zod is not tree-shakable and was **391 KB of `/contact`**, all for a three-field check. It is the same schema and the same messages, checked against the old one for identical output across empty, whitespace-only, too-long, invalid and valid input, trimming included. It still runs on both client and server.
+2. **Swiper loads when it is about to be seen.** [ToolsMarquee](../src/app/subpages/ToolsMarquee.tsx) and [ProjectsCarousel](../src/app/subpages/ProjectsCarousel.tsx) hold Swiper, its modules, and its CSS. They load through `React.lazy` once [`useNearViewport`](../src/lib/use-near-viewport.ts) fires, 300px before the section; on a 412×823 phone the first marquee sits about 480px below the fold. Until then Tools renders a static row laid out like Swiper at rest, so the swap only shows as the strip starting to move. This also dropped Swiper's stylesheet out of the critical path. Before, the server HTML for the marquee was Swiper's own markup, which has no slide widths until init, so it briefly showed one full-width slide. The placeholder fixes that.
+3. **Motion via `m` + `LazyMotion`** ([MotionProvider](../src/app/components/MotionProvider.tsx)). The features (`domMax`, 87 KB) are now an async chunk, and `strict` mode makes a stray `motion.*` throw. Two non-obvious findings:
+   - **`motion/react` defeats tree-shaking.** Its entry reads `fm.motion` at module top level (a workaround for a Turbopack OOM, per its own comment). That pins the full `motion` component and every feature into any bundle that imports _anything_ from it. [next.config.mjs](../next.config.mjs) aliases the specifier to `framer-motion`, which `motion/react` is a pure re-export of. Same API, and the feature bundle actually splits off. Without the alias, `LazyMotion` saved nothing. `optimizePackageImports` did not help.
+   - **`useAnimate` was replaced with declarative `animate` props**: the navbar spin and the tools scale-and-swap, with the same targets and timings. It pulls in Motion's whole imperative engine.
+4. **The project fan renders as plain divs until the section is near** ([Projects.tsx](../src/app/subpages/Projects.tsx)). These are the same elements, frozen in the "hidden" variant's styles, which is byte-for-byte what Motion server-renders. They are at opacity 0 either way, and `whileInView` still plays the fan-out on arrival. This keeps eleven Motion elements out of hydration. A phone discarded them immediately for the carousel anyway.
+5. **The `/contact` fade-in is CSS** (`animate-fade-in` in `globals.css`): 0.3s, Motion's default `easeInOut`, which is CSS's `ease-in-out`. It is the same fade, except it starts at first paint, where before the form stayed invisible until hydration.
+6. **Card image `sizes` is now `345px`.** The card is capped there at every width, but `90vw` made a 412px phone fetch the 750w variant for a ~310px box.
+
+Verified visually as well as by numbers. Before/after screenshots of Tools, Projects, and `/contact` at desktop and Pixel 7 sizes, with the marquees static under reduced motion, are pixel-identical apart from sub-1% anti-aliasing on rotated or re-composited layers. Every animation was checked mid-flight in a browser: the theme spin, logo spin, card flip, marquee autoplay, list toggle, fan-out and hover, mobile menu, the `layoutId` thumb, and the modal. None logged a console error. `--repeat-each=3` passed **78/78**.
+
+**Tried and reverted:**
+
+- **`<Suspense>` around the home sections**, to split hydration. Next's prerender treats each client boundary as async, so the static HTML shipped every section as a hidden out-of-order segment, revealed by an inline `$RC` script on a `requestAnimationFrame`. Without JavaScript the page body stayed hidden, and the reveal forced an extra full-page layout across FCP.
+- **Not preloading the card-back fonts** (Belwe, Eagle Lake). That cut LCP by about 0.3s, but their late swap added a 0.015–0.02 layout shift on the card back. Lighthouse counts it although that face is hidden. They are preloaded again, and CLS is 0. [CardBackSide](../src/app/components/CardBackSide.tsx) keeps a fixed `h-24` title row, which is its exact height in Belwe and pixel-identical, so a late font can't push the logo and banner down.
+
+**Why the first run of `/` scores ~92.** Next's image optimizer works on demand, so the first request for the landing photo after `next start` optimizes it on the spot. The observed LCP then lands after the async scripts, and Lighthouse's simulation charges all that JavaScript to LCP (3.4s instead of 2.2s). This was in the baseline too (one run measured 3.8s). It only ever hits run 1, so `numberOfRuns` went from 3 to 5: the median is then the second-worst of four warm runs, not the worse of two. In production, Netlify's image CDN serves warm.
 
 #### CI
 
 [.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on every PR, on pushes to `master`, and on manual dispatch. The order is format → lint → typecheck → build → Playwright → Lighthouse, so the cheapest checks fail first. One build serves both Playwright and Lighthouse. The Next build cache is restored between runs. The Playwright report is uploaded on failure and the Lighthouse reports always, each kept 14 days. Reports go to the job's artifacts, not LHCI's temporary public storage, so nothing is published. Action versions are the current majors (checkout/setup-node/upload-artifact v7, cache v6), checked against the tags rather than assumed.
 
-**Not yet observed running on GitHub.** It will first run when this branch gets a PR. GitHub-hosted runners are typically slower than a desktop, so expect Lighthouse performance to read a few points lower there. That is one more reason it only warns.
+**Not yet observed running on GitHub.** It will first run when this branch gets a PR. GitHub-hosted runners are typically slower than a desktop, and Lighthouse does not compensate, so expect a few points lower there. The 9× stress run above is the margin for that. If the gate ever fails on CI alone, read the uploaded report's `environment.benchmarkIndex` before touching the code.
 
 ---
 
@@ -636,7 +658,7 @@ Default mobile emulation (4× CPU throttle), median of 3 runs. Accessibility = 1
 | 5 — Polish         | metadata, form, a11y                             | low                             |
 | 6 — Quality        | Playwright, CI                                   | none                            |
 
-**Status (2026-12-10):** Phases 0–6 done. Before merging to `master`, the EmailJS and Netlify settings in the Phase 5 outcome must be updated, or the contact form will fail (gracefully). The one open target is Lighthouse performance ≥ 95 (currently 83–90, warning only); see Deferred.
+**Status (2026-12-11):** Phases 0–6 done, with Lighthouse performance ≥ 95 now enforced in CI (`/` 99, `/contact` 100). Before merging to `master`, the EmailJS and Netlify settings in the Phase 5 outcome must be updated, or the contact form will fail (gracefully).
 
 Phase 2 is the one to pace. Everything before it is preparation that makes it mechanical; everything after it is comparatively cheap.
 
@@ -646,5 +668,6 @@ Deliberately out of scope, worth revisiting later:
 
 - **CMS for `projectsConfig.js`** — a hardcoded array is fine at five projects.
 - **View Transitions API** for route changes — nice, but stabilize first.
-- **`next/dynamic` for Swiper** — measure after Phase 2; MUI removal may make it unnecessary.
-- **Performance to ≥ 95, then gate on it.** The remaining cost is Total Blocking Time from JavaScript execution. Start with `npx next build --experimental-analyze` to see what is in the ~1.2 s chunk, then the usual levers: lazy-load Swiper (which is below the fold on both layouts), check what Motion pulls in, and defer anything not needed for first paint. When the median is reliably ≥ 95, flip `categories:performance` in `lighthouserc.json` from `warn` to `error`.
+- ~~**Performance to ≥ 95, then gate on it.**~~ Done (2026-12-11): `/` 83 → 99, `/contact` 88–90 → 100, TBT 400–610 ms → 21–44 ms, and `categories:performance` is an `error`. Swiper is lazy-loaded, which also settles the old `next/dynamic` item. See the Phase 6 outcome.
+- **Drop the `motion/react` → `framer-motion` alias** in `next.config.mjs` once `motion/react` stops reading `fm.motion` at module top level. To check after a Motion upgrade: remove the alias, build, and see whether `/`'s HTML still references a chunk containing Motion's projection code.
+- **What is left on the main thread** is the cold first layout (~25 ms unthrottled) and framework evaluation plus hydration (~26 ms). Neither can be cut without changing the page. If the budget ever gets tight, the next candidates are the Tools placeholder rendering all 25 slides (crawlable, but only ~3–7 visible) and `useSyncExternalStore`'s synchronous post-hydration re-render when a phone flips `isMobile`.
